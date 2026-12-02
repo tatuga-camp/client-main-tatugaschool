@@ -41,3 +41,4 @@ export * from "./rate-limit";
 export * from "./classwork-transfer";
 export * from "./picker-sound";
 export * from "./treasure-picker";
+export * from "./bingo";

@@ -427,6 +427,8 @@ export const footerOnSubjectDataLangugae = {
         return "QR Code Generator";
     }
   },
+  Bingo: (language: Language) =>
+    language === "th" ? "สร้างบิงโก" : "Bingo Generator",
   Attendance: (language: Language) => {
     switch (language) {
       case "en":

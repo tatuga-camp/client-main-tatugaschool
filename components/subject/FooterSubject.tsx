@@ -4,7 +4,7 @@ import { FaRandom, FaStopwatch20, FaWpforms } from "react-icons/fa";
 import { TbArrowsRandom } from "react-icons/tb";
 import { GiCardPick, GiOpenTreasureChest } from "react-icons/gi";
 import { LuScanFace } from "react-icons/lu";
-import { MdHeadphones, MdQrCode2 } from "react-icons/md";
+import { MdGridOn, MdHeadphones, MdQrCode2 } from "react-icons/md";
 import { PiCloudFog } from "react-icons/pi";
 import {
   footerGroupLanguage,
@@ -24,6 +24,7 @@ type MenuItem = {
     | "FacePicker"
     | "NoisyDetector"
     | "QRCodeGenerator"
+    | "Bingo"
     | "WordCloud";
   icon: React.ReactNode;
   inactiveClasses: string;
@@ -119,6 +120,13 @@ const menuGroups: MenuGroup[] = [
       {
         title: "QRCodeGenerator",
         icon: <MdQrCode2 />,
+        inactiveClasses:
+          "bg-blue-100 text-blue-700 hover:bg-blue-200 active:bg-blue-500 active:text-white",
+        activeClasses: "bg-blue-500 text-white",
+      },
+      {
+        title: "Bingo",
+        icon: <MdGridOn />,
         inactiveClasses:
           "bg-blue-100 text-blue-700 hover:bg-blue-200 active:bg-blue-500 active:text-white",
         activeClasses: "bg-blue-500 text-white",
