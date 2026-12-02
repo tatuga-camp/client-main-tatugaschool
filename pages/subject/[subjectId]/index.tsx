@@ -16,6 +16,7 @@ import PopupLayout from "../../../components/layout/PopupLayout";
 import SubjectLayout from "../../../components/layout/SubjectLayout";
 import ListMemberCircle from "../../../components/member/ListMemberCircle";
 import Attendance from "../../../components/subject/Attendance";
+import BingoGenerator from "../../../components/subject/BingoGenerator";
 import AttendanceChecker from "../../../components/subject/AttendanceChecker";
 import AttendanceQRcode from "../../../components/subject/AttendanceQRcode";
 import Classwork from "../../../components/subject/Classworks";
@@ -88,6 +89,10 @@ import VerifyConnectLine from "../../../components/subject/VerifyConnectLine";
 import { FaCheck, FaLine } from "react-icons/fa6";
 import QrCodeLineConnect from "../../../components/subject/QrCodeLineConnect";
 import WordCloudPanel from "../../../components/subject/word-cloud/WordCloudPanel";
+// One empty list reused on every render, so a tool that memoises on the student
+// list does not see a "new" list each time.
+const NO_STUDENTS: StudentOnSubject[] = [];
+
 type Props = {
   subjectId: string;
 };
@@ -319,6 +324,15 @@ function Index({ subjectId }: Props) {
       {selectFooter === "QRCodeGenerator" && (
         <PopupLayout onClose={() => setSelectFooter("EMTY")}>
           <QRCodeGenerator onClose={() => setSelectFooter("EMTY")} />
+        </PopupLayout>
+      )}
+      {selectFooter === "Bingo" && (
+        <PopupLayout onClose={() => setSelectFooter("EMTY")}>
+          <BingoGenerator
+            subjectId={subjectId}
+            students={studentOnSubjects.data ?? NO_STUDENTS}
+            onClose={() => setSelectFooter("EMTY")}
+          />
         </PopupLayout>
       )}
       {selectFooter === "WordCloud" && (
