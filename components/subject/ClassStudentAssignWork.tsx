@@ -116,7 +116,10 @@ function ClassStudentAssignWork({
               </th>
               <th>
                 <div className="flex items-center justify-center gap-2 text-base font-normal">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full focus-within:bg-primary-color/50 hover:bg-primary-color/50 active:bg-primary-color/60">
+                  <div
+                    data-guide="assign-all"
+                    className="flex h-8 w-8 items-center justify-center rounded-full focus-within:bg-primary-color/50 hover:bg-primary-color/50 active:bg-primary-color/60"
+                  >
                     <input
                       disabled={loading || readOnly}
                       type="checkbox"

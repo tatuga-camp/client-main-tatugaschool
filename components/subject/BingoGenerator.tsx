@@ -294,7 +294,10 @@ function BingoGenerator({ subjectId, students, onClose }: Props) {
   const missing = Math.max(0, needed - items.length);
 
   return (
-    <div className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-5xl flex-col rounded-2xl border-2 border-black bg-white font-Anuphan">
+    <div
+      data-guide="tool-bingo"
+      className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-5xl flex-col rounded-2xl border-2 border-black bg-white font-Anuphan"
+    >
       <style>{BINGO_CARD_CSS + PAGE_PREVIEW_CSS}</style>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
         <div className="flex min-w-0 flex-col">
@@ -323,6 +326,7 @@ function BingoGenerator({ subjectId, students, onClose }: Props) {
           </div>
           <button
             onClick={onClose}
+            data-guide="footer-group-tools"
             aria-label={t.close(language)}
             className="rounded-full bg-gray-200 p-2 text-gray-600 transition-colors hover:bg-error-color hover:text-white"
           >

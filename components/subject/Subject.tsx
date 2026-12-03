@@ -497,6 +497,7 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
                 <button
                   type="button"
                   aria-pressed={triggerSelectMultipleStudent}
+                  data-guide="select-several"
                   onClick={() =>
                     triggerSelectMultipleStudent
                       ? exitSelectMode()
@@ -585,6 +586,7 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
 
       <div
         aria-hidden={!triggerSelectMultipleStudent}
+        data-guide={triggerSelectMultipleStudent ? "select-bar" : undefined}
         className={`fixed bottom-24 left-0 right-0 z-30 mx-auto flex w-max max-w-[calc(100vw-1.5rem)] items-center gap-0.5 whitespace-nowrap rounded-2xl border border-gray-200 bg-white p-1.5 shadow-lg transition-[transform,opacity] duration-200 ease-out sm:gap-1 ${
           triggerSelectMultipleStudent
             ? "translate-y-0 opacity-100"
@@ -617,6 +619,7 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
         <button
           type="button"
           disabled={selectedCount === 0}
+          data-guide="give-points"
           onClick={() => setTriggerChooseScore(true)}
           className="flex h-9 items-center gap-1.5 rounded-xl bg-primary-color px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-color-hover disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 sm:px-4"
         >

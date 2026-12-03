@@ -193,6 +193,7 @@ function StopWatch({ onClose }: Props) {
 
   return (
     <div
+      data-guide="tool-stopwatch"
       className={`fixed z-50 flex flex-col overflow-hidden shadow-2xl transition-all duration-300 ease-in-out ${
         triggerFull
           ? "inset-0 m-0 h-full w-full rounded-none"

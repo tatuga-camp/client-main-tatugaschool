@@ -4,7 +4,6 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
 import React, { useState } from "react";
 import LoadingSpinner from "../common/LoadingSpinner";
 import StripeLayout from "../layout/StripeLayout";

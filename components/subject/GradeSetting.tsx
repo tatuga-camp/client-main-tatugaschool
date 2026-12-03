@@ -99,6 +99,7 @@ function GradeSetting({ onClose, grade, subjectId, toast }: Props) {
 
   return (
     <form
+      data-guide="grade-setting-form"
       onSubmit={handleUpdate}
       className="flex h-max w-full max-w-96 flex-col gap-1 rounded-2xl border bg-gray-100 p-3"
     >
@@ -149,6 +150,7 @@ function GradeSetting({ onClose, grade, subjectId, toast }: Props) {
         </button>
         <button
           type="submit"
+          data-guide="grade-setting"
           className="main-button flex items-center justify-center gap-1"
         >
           <FiPlus /> Update

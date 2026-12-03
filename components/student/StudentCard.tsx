@@ -81,6 +81,7 @@ function StudentCard({
         aria-pressed={showSelect ? isSelected : undefined}
         aria-label={fullName}
         title={fullName}
+        data-guide="student-card"
         onClick={() => setSelectStudent(student)}
         className={`relative block aspect-[4/5] w-full select-none overflow-hidden rounded-2xl bg-background-color text-left font-Anuphan transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-color focus-visible:ring-offset-2 active:scale-[0.98] ${
           isSelected

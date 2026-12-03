@@ -6,7 +6,7 @@ import Head from "next/head";
 import { Prompt } from "next/font/google";
 import { PrimeReactProvider } from "primereact/api";
 import { PagesProgressBar } from "next-nprogress-bar";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
@@ -19,6 +19,23 @@ import { installDomTranslationGuard } from "../utils/domTranslationGuard";
 import Swal from "sweetalert2";
 import RateLimitNotice from "../components/common/RateLimitNotice";
 import { installSwalRateLimitGuard, isRateLimitError } from "../utils/rateLimit";
+import {
+  enterDemo,
+  exitDemo,
+  getDemoTopic,
+  isDemoFlagStored,
+  isDemoMode,
+} from "../demo/mode";
+import {
+  demoLoadCheck,
+  demoTopicForPath,
+  isStaleRestoredPage,
+  markFirstLoadChecked,
+} from "../demo/reentry";
+import { installDemoStorageShim } from "../demo/storageShim";
+import { peekDemoStore } from "../demo/store";
+import { installSwalDemoGuard } from "../demo/swalGuard";
+import DemoGuide from "../components/demo/DemoGuide";
 
 // Before React commits anything: keep browser translation from crashing
 // the app with NotFoundError on removeChild / insertBefore.
@@ -26,6 +43,26 @@ if (typeof window !== "undefined") {
   installDomTranslationGuard();
   // Pages' own error alerts would stack on the rate-limit popup.
   installSwalRateLimitGuard(Swal);
+  // In the demo, "Not available in the demo" errors show as a localized notice.
+  installSwalDemoGuard(Swal);
+  // A demo tab loaded again (reload, Back) in a browser that blocks site
+  // data: the real screens read storage directly and would crash, so they get
+  // the same in-memory stand-in the demo's entry page gives them. Nothing is
+  // swapped outside the demo or when storage works.
+  if (getDemoTopic()) installDemoStorageShim();
+}
+
+// Runs before paint (and before any page's data hooks start fetching) in the
+// browser; plain useEffect on the server, where it never runs anyway.
+const useBrowserLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function readLocalStorage(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 const prompt = Prompt({
@@ -66,8 +103,98 @@ function MyApp({ Component, pageProps }: AppProps) {
   );
   const router = useRouter();
 
+  // A demo page opened without the demo flag (new tab, pasted link): turn
+  // the demo back on for this tab and reload in place, rather than asking
+  // the real API for a demo id and bouncing to sign-in.
+  //
+  // The other way round, a tab still in demo mode that loads a real page (a
+  // bookmark, a typed URL, the homepage's "my school" or "go to app" link)
+  // leaves the demo, so a signed-in teacher gets their real data and not
+  // "School not found" or the demo school.
+  useBrowserLayoutEffect(() => {
+    markFirstLoadChecked();
+    const topic = getDemoTopic();
+    if (topic) {
+      const check = demoLoadCheck(
+        router.asPath,
+        topic,
+        peekDemoStore(topic),
+        readLocalStorage,
+      );
+      if (check.action === "switch") {
+        // Another topic's demo page (Back after "Next topic"): go over to
+        // that topic. The flag is never absent in between, so none of this
+        // page's requests can reach the real API or the sign-in bounce.
+        enterDemo(check.topic, check.language ?? undefined);
+        if (isDemoFlagStored()) window.location.reload();
+      } else if (check.action === "leave") {
+        exitDemo();
+        window.location.reload();
+      } else if (check.action === "restart") {
+        // The demo data was kept in memory only and is gone with the last
+        // page: open the topic again from a fresh sample.
+        window.location.replace(`/demo/${topic}`);
+      }
+      return;
+    }
+    const found = demoTopicForPath(router.asPath, readLocalStorage);
+    if (!found) return;
+    enterDemo(found.topic, found.language ?? undefined);
+    // Reload only when the flag will still be there afterwards. When the
+    // browser cannot keep it, the demo carries on from memory in this page
+    // (nothing has been fetched yet), instead of reloading for ever.
+    if (isDemoFlagStored()) window.location.reload();
+  }, []);
+
+  // The checks above run once per page load. A page the browser restores from
+  // its back/forward cache (Back after Exit, Sign up or Logout) runs none of
+  // them: it would show demo data in a tab that has left the demo and ask the
+  // real API for demo ids. Reload it so they run again. So is a demo page
+  // restored after Start over: it shows a school the demo no longer has.
+  //
+  // The topic is noted when the page is put away, not at mount: the demo's
+  // entry page turns the demo on only after this effect has run.
   useEffect(() => {
-    const returnUrl = localStorage.getItem("returnUrl");
+    let topicWhenHidden = getDemoTopic();
+    const onPageHide = () => {
+      topicWhenHidden = getDemoTopic();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (
+        isStaleRestoredPage(
+          event.persisted,
+          topicWhenHidden,
+          getDemoTopic(),
+          window.location.pathname,
+          peekDemoStore,
+        )
+      ) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, []);
+
+  // Any /auth/* page ends the demo, with a full page load so no demo data
+  // stays in the query cache.
+  useBrowserLayoutEffect(() => {
+    if (!router.pathname.startsWith("/auth/") || !isDemoMode()) return;
+    exitDemo();
+    window.location.reload();
+  }, [router.pathname]);
+
+  useEffect(() => {
+    // A real-account return address means nothing inside the demo; keep it
+    // for after the demo ends.
+    if (isDemoMode()) return;
+    // Read through the helper: a browser that blocks storage throws on
+    // access, and that must not take the whole app (or the demo) down.
+    const returnUrl = readLocalStorage("returnUrl");
     const pathName = router.pathname;
 
     if (
@@ -75,7 +202,11 @@ function MyApp({ Component, pageProps }: AppProps) {
       pathName !== "/auth/sign-up" &&
       pathName !== "/auth/sign-in"
     ) {
-      localStorage.removeItem("returnUrl");
+      try {
+        window.localStorage.removeItem("returnUrl");
+      } catch {
+        // nothing to clear
+      }
       router.push(returnUrl);
     }
   }, []);
@@ -265,6 +396,8 @@ function MyApp({ Component, pageProps }: AppProps) {
             <Component {...pageProps} />
           </ErrorBoundary>
           <RateLimitNotice />
+          {/* Renders nothing unless this tab is in demo mode. */}
+          <DemoGuide />
         </div>
       </PrimeReactProvider>
     </QueryClientProvider>

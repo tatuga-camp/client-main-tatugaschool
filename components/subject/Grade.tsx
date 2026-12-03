@@ -333,6 +333,7 @@ function Grade({
           {!archived && (
             <button
               type="button"
+              data-guide="grade-setting"
               onClick={() => setTriggerGradeSetting(true)}
               className={SECONDARY_BUTTON}
             >

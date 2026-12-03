@@ -26,7 +26,10 @@ function GradeStudentCell({
 }) {
   return (
     <td className="sticky left-0 z-20 border-b border-r border-gray-100 bg-white p-0 group-hover:bg-background-color">
-      <div className="flex h-11 w-24 items-center justify-between gap-2 px-1.5 md:h-14 md:w-80 md:px-3">
+      <div
+        data-guide="grade-report"
+        className="flex h-11 w-24 items-center justify-between gap-2 px-1.5 md:h-14 md:w-80 md:px-3"
+      >
         {/* On phones the name opens the report; from md the hover icon does. */}
         <Link
           href={`/subject/${subjectId}/reports/${student.id}`}

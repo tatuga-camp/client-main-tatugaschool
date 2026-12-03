@@ -83,6 +83,7 @@ function Navbar({
             <button
               type="button"
               aria-label="Toggle menu"
+              data-guide="menu-toggle"
               aria-expanded={sidebarOpen}
               aria-controls="school-sidebar"
               onClick={() => setSidebarOpen((open) => !open)}

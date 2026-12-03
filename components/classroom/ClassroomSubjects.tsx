@@ -58,6 +58,7 @@ function ClassroomSubjects({ classroom }: { classroom: Classroom }) {
   const createButton = !classroom.isAchieved && (
     <button
       type="button"
+      data-guide="create-subject"
       onClick={() => setTriggerCreate(true)}
       disabled={!educationYear}
       className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary-color px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-color-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-color/30 disabled:opacity-60"

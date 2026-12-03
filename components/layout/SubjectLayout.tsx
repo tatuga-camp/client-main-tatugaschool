@@ -116,6 +116,7 @@ function SubjectLayout({
         {children}
       </div>
       <div
+        data-guide="subject-footer"
         className={`pb-safe fixed bottom-0 z-30 bg-white ${SIDEBAR_FIXED_LEFT}`}
       >
         <FooterSubject

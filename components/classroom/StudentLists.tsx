@@ -256,6 +256,7 @@ function StudentLists({ students, classroom }: Props) {
       </button>
       <button
         type="button"
+        data-guide="create-student"
         onClick={() => openCreate("single")}
         className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary-color px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-color-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-color/30"
       >

@@ -172,6 +172,7 @@ export default function SpotlightReveal({
           </p>
           <h2
             data-testid="spotlight-name"
+            data-guide="tool-picked"
             className="mt-1 text-4xl font-extrabold leading-tight [overflow-wrap:anywhere] md:text-6xl"
           >
             {student.firstName}

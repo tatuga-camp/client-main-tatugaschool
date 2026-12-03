@@ -1,5 +1,15 @@
 import { UploadHttpError, uploadFileToSignURL } from "../utils/uploadWithRetry";
 import createAxiosInstance from "./api-service";
+import { isDemoMode } from "../demo/mode";
+import { DEMO_UNAVAILABLE_MESSAGE } from "../demo/server/responses";
+
+// The uploads below go straight to the storage URL, not through the shared
+// instance, so they need their own demo guard.
+function rejectInDemo(): void {
+  if (isDemoMode()) {
+    throw { statusCode: 501, message: DEMO_UNAVAILABLE_MESSAGE };
+  }
+}
 
 const axiosInstance = createAxiosInstance();
 
@@ -46,6 +56,7 @@ export async function UploadSignURLService(
 ): Promise<{
   message: "success" | "error";
 }> {
+  rejectInDemo();
   const response = await fetch(input.signURL, {
     method: "PUT",
     headers: {
@@ -68,5 +79,6 @@ export async function UploadSignURLWithProgressService(
 ): Promise<{
   message: "success" | "error";
 }> {
+  rejectInDemo();
   return uploadFileToSignURL(input);
 }

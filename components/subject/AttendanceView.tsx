@@ -278,6 +278,7 @@ function AttendanceView({
         <button
           ref={saveRef}
           type="button"
+          data-guide="attendance-record-save"
           disabled={isPending}
           onClick={isEdit ? handleUpdate : handleCreate}
           className="flex h-10 min-w-28 items-center justify-center gap-2 rounded-lg bg-primary-color px-5 text-sm font-semibold text-white transition hover:bg-primary-color-hover active:scale-[0.98] disabled:opacity-60"

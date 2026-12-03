@@ -545,6 +545,9 @@ const StudentList = React.memo(function StudentList({
         <div className="flex h-full w-full justify-center p-2">
           <button
             type="button"
+            data-guide={
+              student.files.length > 0 ? "view-handed-in-work" : undefined
+            }
             onClick={() => {
               setStudentData((prev) => {
                 return prev?.map((s) => {
@@ -898,7 +901,14 @@ function StudentWork({
           <footer className="fixed bottom-0 left-0 right-0 top-0 -z-10 m-auto h-screen w-screen bg-black/50"></footer>
         </div>
       )}
-      <div className="flex w-full flex-col">
+      <div
+        className="flex w-full flex-col"
+        data-guide={
+          studentOnAssignment.files.length > 0
+            ? "student-work-handed-in"
+            : undefined
+        }
+      >
         <header className="flex h-max w-full flex-wrap items-center justify-between gap-2 bg-white p-2 px-4 md:gap-5">
           <div className="flex h-14 w-max items-center gap-2 pl-2">
             <div className="relative h-10 w-10 overflow-hidden rounded-2xl ring-1">
@@ -954,6 +964,11 @@ function StudentWork({
             {!archived && (
               <div className="relative flex grow items-center">
                 <button
+                  data-guide={
+                    studentOnAssignment.files.length > 0
+                      ? "review-work"
+                      : undefined
+                  }
                   disabled={update.isPending}
                   onClick={() => handleSaveChange("REVIEWD")}
                   className="second-button h-10 w-40 grow rounded-2xl rounded-r-none border border-r-0 p-2 text-base font-medium text-black opacity-85 hover:opacity-100"

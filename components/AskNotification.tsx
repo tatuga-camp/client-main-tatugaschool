@@ -4,6 +4,7 @@ import PopupLayout from "./layout/PopupLayout";
 import Image from "next/image";
 import { SubscribeToPushService } from "../services/push";
 import { useGetUser } from "../react-query";
+import { isDemoMode } from "../demo/mode";
 
 // Browsers can rotate or invalidate a PushSubscription, and the server
 // self-deletes rows whose endpoint returns 410/404. Once permission is
@@ -33,12 +34,16 @@ function AskNotification() {
   const [isNotification, setIsNotification] = React.useState(true);
   const [loading, setLoading] = React.useState(false);
   useEffect(() => {
+    // Push notifications are not part of the demo: no service worker, no
+    // re-sync and no permission popup for a demo visitor.
+    if (isDemoMode()) return;
     registerServiceWorker();
   }, []);
 
   const userId = user.data?.id;
   useEffect(() => {
     if (!userId) return;
+    if (isDemoMode()) return;
     if (typeof Notification === "undefined") return;
     if (Notification.permission !== "granted") return;
     if (!shouldSyncPush(userId)) return;
@@ -58,7 +63,9 @@ function AskNotification() {
   };
 
   useEffect(() => {
-    setIsNotification(isNotificationGranted());
+    // Read after mount, like the rest of the demo checks; the popup starts
+    // hidden, so the demo never shows it.
+    setIsNotification(isDemoMode() || isNotificationGranted());
   }, []);
 
   const requestNotificationPermission = async (): Promise<void> => {

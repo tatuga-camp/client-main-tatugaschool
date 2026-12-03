@@ -1,5 +1,6 @@
 import React from "react";
 import { CreateIssueReportService } from "../../services/issue";
+import { getDemoTopic } from "../../demo/mode";
 
 // Must match ISSUE_REPORT_LIMITS on the server (create-issue-report.dto.ts).
 const REPORT_CAPS = {
@@ -236,7 +237,10 @@ function ErrorFallback({ error, componentStack, capturedAt }: FallbackProps) {
           <button
             type="button"
             onClick={() => {
-              window.location.href = "/";
+              // In the demo "home" is the demo school: a full load of "/"
+              // would leave the demo for the real app.
+              const demoTopic = getDemoTopic();
+              window.location.href = demoTopic ? `/demo/${demoTopic}` : "/";
             }}
             className="second-button rounded-full border px-5 py-2"
           >

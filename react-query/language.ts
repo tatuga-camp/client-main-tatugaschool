@@ -2,9 +2,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLocalStorage, getRefetchtoken, setLocalStorage } from "../utils";
 import { Language } from "../interfaces";
 import { UpdateUserService } from "../services";
+import { getDemoLanguage, isDemoMode, setDemoLanguage } from "../demo/mode";
 
 function detectInitialLanguage(): Language {
   if (typeof window === "undefined") return "en";
+  // The demo keeps its own language for this tab. When none was chosen it
+  // starts from the normal detection below, which only reads.
+  if (isDemoMode()) {
+    const demoLanguage = getDemoLanguage();
+    if (demoLanguage) return demoLanguage;
+  }
   const stored = getLocalStorage("language") as Language | null;
   if (stored === "en" || stored === "th") return stored;
   const browser = (window.navigator?.language ?? "").toLowerCase();
@@ -23,6 +30,13 @@ export function useUpdateLanguage() {
   return useMutation({
     mutationKey: ["language"],
     mutationFn: async (request: Language) => {
+      if (isDemoMode()) {
+        // Demo: the choice stays in this tab. The teacher's saved preference
+        // (localStorage.language) and the server are left alone.
+        setDemoLanguage(request);
+        queryClient.setQueryData(["language"], request);
+        return request;
+      }
       setLocalStorage("language", request);
       queryClient.setQueryData(["language"], request);
       // Best-effort server sync so emails follow the preference. Skip it when
