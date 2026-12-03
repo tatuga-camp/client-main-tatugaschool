@@ -25,6 +25,10 @@ function GradeSegmentedControl<T extends string>({
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
+          // For the demo guide: only the views not shown carry a name.
+          data-guide={
+            value === option.value ? undefined : `segment-${option.value}`
+          }
           onClick={() => onChange(option.value)}
           className={`flex items-center gap-1 rounded-xl px-3 py-1 text-sm font-semibold transition-colors ${
             value === option.value

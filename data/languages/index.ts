@@ -1,4 +1,5 @@
 export * from "./footer";
+export * from "./demo";
 export * from "./sign-in";
 export * from "./request";
 export * from "./forget-password";

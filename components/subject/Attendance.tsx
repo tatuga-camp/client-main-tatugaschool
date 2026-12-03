@@ -690,6 +690,11 @@ function DisplayAttendanceTable({
                       <th key={row.id} className={HEAD}>
                         <button
                           type="button"
+                          data-guide={
+                            row === visibleRows[visibleRows.length - 1]
+                              ? "attendance-latest-column"
+                              : undefined
+                          }
                           onClick={() => setSelectRow(row)}
                           disabled={readOnly}
                           title={attendanceOverviewData.openSession(language)}
@@ -833,6 +838,11 @@ function DisplayAttendanceTable({
                         return (
                           <td
                             key={row.id}
+                            data-guide={
+                              row === visibleRows[visibleRows.length - 1]
+                                ? "attendance-latest-cell"
+                                : undefined
+                            }
                             className="border-b border-r border-gray-100 bg-white p-0 group-hover:bg-background-color"
                           >
                             <StatusCell

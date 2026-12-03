@@ -385,6 +385,7 @@ function Classworks({ toast, subjectId, schoolId }: Props) {
                   </button>
                   <button
                     type="button"
+                    data-guide="create-classwork"
                     onClick={() => setTriggerCreate(true)}
                     className="main-button flex items-center gap-1.5 px-4 py-2 text-sm"
                   >
@@ -528,6 +529,7 @@ function Classworks({ toast, subjectId, schoolId }: Props) {
                     archived ? undefined : (
                       <button
                         type="button"
+                        data-guide="create-classwork"
                         onClick={() => setTriggerCreate(true)}
                         className="main-button flex items-center gap-1.5 px-4 py-2 text-sm"
                       >

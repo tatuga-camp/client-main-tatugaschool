@@ -367,7 +367,11 @@ function WordCloudPanel({ subjectId, onClose }: Props) {
         <h2 className="flex items-center gap-2 text-lg font-bold text-icon-color">
           <PiCloudFog /> {wordCloudLanguage.sessionTitle(lang)}
         </h2>
-        <button onClick={onClose} className="text-2xl text-icon-color">
+        <button
+          onClick={onClose}
+          data-guide="footer-group-tools"
+          className="text-2xl text-icon-color"
+        >
           <IoMdClose />
         </button>
       </header>

@@ -456,7 +456,10 @@ function AttendanceChecker({
   }
 
   return (
-    <div className="flex h-dvh w-screen flex-col overflow-hidden bg-white font-Anuphan text-icon-color md:h-[90vh] md:w-[94vw] md:max-w-6xl md:rounded-2xl">
+    <div
+      data-guide={selectAttendanceRow ? undefined : "attendance-checker"}
+      className="flex h-dvh w-screen flex-col overflow-hidden bg-white font-Anuphan text-icon-color md:h-[90vh] md:w-[94vw] md:max-w-6xl md:rounded-2xl"
+    >
       {/* HEADER */}
       <header className="flex shrink-0 items-start justify-between gap-3 border-b p-4 md:px-6">
         <div className="flex min-w-0 items-center gap-3">
@@ -759,6 +762,9 @@ function AttendanceChecker({
           </button>
           <button
             type="button"
+            data-guide={
+              selectAttendanceRow ? undefined : "attendance-checker-save"
+            }
             onClick={handleSummitForm}
             disabled={loading}
             className="flex h-10 min-w-32 items-center justify-center gap-2 rounded-lg bg-primary-color px-5 text-sm font-semibold text-white transition hover:bg-primary-color-hover active:scale-[0.98] disabled:opacity-60"

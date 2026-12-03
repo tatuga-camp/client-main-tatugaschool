@@ -353,6 +353,7 @@ function Shell({
       <button
         type="button"
         onClick={onClose}
+        data-guide="footer-group-tools"
         className="fixed right-3 top-3 z-40 flex h-8 w-8 items-center justify-center rounded border-2 border-black bg-white text-lg font-semibold hover:bg-gray-300/50"
       >
         <IoMdClose />

@@ -84,6 +84,7 @@ function ClassroomHeader({ classroom, selectMenu, onSelectMenu }: Props) {
               <button
                 key={tab.menu}
                 type="button"
+                data-guide={`classroom-tab-${tab.menu.toLowerCase()}`}
                 aria-current={selected ? "page" : undefined}
                 onClick={() => onSelectMenu(tab.menu)}
                 className={`whitespace-nowrap border-b-2 px-3 pb-3 pt-1 text-sm font-semibold transition-colors sm:px-4 ${

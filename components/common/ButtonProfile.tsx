@@ -13,7 +13,10 @@ import {
 } from "react-icons/md";
 import { VscReport, VscSettings } from "react-icons/vsc";
 import { defaultBlurHash, defaultCanvas } from "../../data";
-import { navbarLanguageData } from "../../data/languages";
+import { demoLanguageData, navbarLanguageData } from "../../data/languages";
+import { demoLogout } from "../../demo/leave";
+import { isDemoMode } from "../../demo/mode";
+import Swal from "sweetalert2";
 import { User } from "../../interfaces";
 import { useGetLanguage, useGetTawkHash } from "../../react-query";
 import { decodeBlurhashToCanvas } from "../../utils";
@@ -53,6 +56,17 @@ function ButtonProfile({ user, onTriggerFeedback, schoolId }: Props) {
   }, [tawk.status, chatRequested]);
 
   const handleChatSupport = () => {
+    // Support chat is not part of the demo: nothing is loaded or sent.
+    if (isDemoMode()) {
+      setIsOpen(false);
+      const lang = language.data ?? "en";
+      Swal.fire({
+        icon: "info",
+        title: demoLanguageData.unavailable(lang),
+        text: demoLanguageData.unavailableBody(lang),
+      });
+      return;
+    }
     if (tawk.status === "ready") {
       tawk.openChat();
       setIsOpen(false);
@@ -67,6 +81,12 @@ function ButtonProfile({ user, onTriggerFeedback, schoolId }: Props) {
   const chatWaiting = chatRequested && tawk.status === "loading";
 
   const handleLogout = () => {
+    // In the demo there is no session to end, and the real account's cookies
+    // must stay as they are: just leave the demo for the sign-in page.
+    if (demoLogout()) {
+      setLoading(true);
+      return;
+    }
     setLoading(true);
     queryClient.clear();
     // 1. Get all cookies as a raw string

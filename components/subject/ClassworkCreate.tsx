@@ -346,6 +346,7 @@ function ClassworkCreate({ onClose, toast, subjectId, schoolId }: Props) {
           <button
             type="submit"
             value="Published"
+            data-guide="create-classwork"
             disabled={loading}
             className="gradient-bg h-10 w-max min-w-0 rounded-2xl rounded-r-none p-2 text-base font-medium text-white opacity-85 hover:opacity-100 md:min-w-40"
           >

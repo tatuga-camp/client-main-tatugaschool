@@ -15,6 +15,7 @@ import {
 import { User } from "../interfaces";
 import { useEffect } from "react";
 import { getLocalStorage, setLocalStorage } from "../utils";
+import { isDemoMode } from "../demo/mode";
 
 export function useGetUser() {
   const queryClient = useQueryClient();
@@ -26,6 +27,9 @@ export function useGetUser() {
   // Server wins on devices with no explicit local choice: adopt the stored
   // User.language once so the UI matches the emails this user receives.
   useEffect(() => {
+    // The demo keeps its own language; the demo user's must not become the
+    // visitor's saved preference.
+    if (isDemoMode()) return;
     const serverLanguage = query.data?.language;
     if (serverLanguage !== "en" && serverLanguage !== "th") return;
     const stored = getLocalStorage("language");

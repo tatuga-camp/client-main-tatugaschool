@@ -396,6 +396,7 @@ const NoisyDetector = ({ onClose }: NoisyDetectorProps) => {
 
           <button
             onClick={onClose}
+            data-guide="footer-group-tools"
             className="rounded-full bg-gray-200 p-3 text-gray-600 transition-colors hover:bg-red-500 hover:text-white"
           >
             <FaTimes size={24} />

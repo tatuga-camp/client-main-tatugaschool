@@ -6,6 +6,8 @@ import {
   IssueStatusFilter,
 } from "../interfaces";
 import { getAccessToken } from "../utils/token";
+import { isDemoMode } from "../demo/mode";
+import { DEMO_UNAVAILABLE_MESSAGE } from "../demo/server/responses";
 // "./auth" and "./api-service" import each other, and auth calls
 // createAxiosInstance() at module top level, so whichever of the two is
 // entered first decides the outcome: auth first works, api-service first
@@ -44,6 +46,10 @@ export type ResponseCreateIssueReportService = {
 export async function CreateIssueReportService(
   input: RequestCreateIssueReportService,
 ): Promise<ResponseCreateIssueReportService> {
+  // Bypasses the shared instance, so it needs its own demo guard.
+  if (isDemoMode()) {
+    throw { statusCode: 501, message: DEMO_UNAVAILABLE_MESSAGE };
+  }
   const { access_token } = getAccessToken();
   try {
     const response = await axios.post(

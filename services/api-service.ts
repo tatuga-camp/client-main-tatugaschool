@@ -13,6 +13,15 @@ import {
   reportRateLimit,
   waitForRateLimit,
 } from "../utils/rateLimit";
+import { demoAdapter } from "../demo/adapter";
+import { isDemoMode } from "../demo/mode";
+
+// Set by the first request this page answers from the demo. Leaving the demo
+// is always a full page load, so a page that has shown demo data and finds
+// the flag gone is on its way out (about to reload, or just restored from the
+// back/forward cache): its requests carry demo ids and must not reach the
+// real API. They are left unanswered until the page is replaced.
+let pageServedDemo = false;
 
 const createAxiosInstance = () => {
   const instance = axios.create({
@@ -23,6 +32,18 @@ const createAxiosInstance = () => {
 
   instance.interceptors.request.use(
     async (config) => {
+      // Demo mode (per tab): answer from the in-browser demo server. Checked
+      // first, so no rate-limit wait, no token logic, no cookies, no network.
+      if (isDemoMode()) {
+        pageServedDemo = true;
+        config.adapter = demoAdapter;
+        return config;
+      }
+      if (pageServedDemo) {
+        config.adapter = () => new Promise(() => {});
+        return config;
+      }
+
       const request = config.url;
 
       // While the server's rate limit is in force, hold the request until
@@ -99,6 +120,10 @@ const createAxiosInstance = () => {
   instance.interceptors.response.use(
     (response) => response,
     async (error) => {
+      // The demo server's errors are final: no refresh, no redirect.
+      if (isDemoMode()) {
+        return Promise.reject(error);
+      }
       const originalRequest = error.config;
       if (error.response?.status === 429) {
         reportRateLimit(error.response.data);

@@ -428,7 +428,9 @@ const WheelPicker = ({
     wheelStudents.length > 0 && (!deckEmpty || spinning || isRevealed);
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-background-color font-Anuphan text-icon-color">
+    <div
+      data-guide="tool-wheel"
+      className="relative h-dvh w-screen overflow-hidden bg-background-color font-Anuphan text-icon-color">
       {/* Top bar — stays above the spotlight and switches to glass on dark. */}
       <div className="absolute inset-x-3 top-3 z-30 flex items-center justify-between gap-2 md:inset-x-5 md:top-5">
         <button
@@ -460,6 +462,7 @@ const WheelPicker = ({
           <button
             type="button"
             onClick={close}
+            data-guide="footer-group-tools"
             aria-label={CardPickerLanguage.close(lang)}
             className={`flex h-10 w-10 items-center justify-center rounded-full border text-xl transition ${pill}`}
           >
@@ -556,6 +559,7 @@ const WheelPicker = ({
                 type="button"
                 onClick={spin}
                 disabled={busy}
+                data-guide="wheel-spin"
                 className={PRIMARY}
               >
                 <IoSync className={spinning ? "animate-spin" : ""} />

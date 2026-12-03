@@ -461,6 +461,7 @@ function Index({
                   query: { menu: "Classwork" as MenuSubject },
                 }}
                 aria-label="Back to classwork"
+                data-guide="assignment-back"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-gray-500 transition hover:bg-gray-100 hover:text-icon-color"
               >
                 <IoArrowBack />
@@ -605,6 +606,7 @@ function Index({
                     }}
                     onClick={() => setSelectMenu(menu.query)}
                     key={index}
+                    data-guide={`assignment-tab-${menu.query}`}
                     aria-current={active ? "page" : undefined}
                     className={`flex h-full shrink-0 flex-col justify-center border-b-2 px-3 transition md:px-4 ${
                       active

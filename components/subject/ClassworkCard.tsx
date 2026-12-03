@@ -168,6 +168,11 @@ function ClassworkCard({
     <article
       ref={sortable.setNodeRef}
       style={style}
+      data-guide={
+        (classwork.summitNumber ?? 0) + (classwork.reviewNumber ?? 0) > 0
+          ? "classwork-card-with-work"
+          : "classwork-card"
+      }
       className={`relative flex w-full flex-col rounded-2xl border bg-white text-left font-Anuphan shadow-sm transition focus-within:z-20 ${
         open
           ? "border-primary-color/40 shadow-md"

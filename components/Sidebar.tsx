@@ -46,6 +46,7 @@ function Sidebar({ open, onNavigate, menuList, trail, defaultMenu }: Props) {
                 <button
                   type="button"
                   title={label}
+                  data-guide={`menu-${menu.title.toLowerCase()}`}
                   onClick={() => {
                     window.scrollTo(0, 0);
                     if (menu.url) {

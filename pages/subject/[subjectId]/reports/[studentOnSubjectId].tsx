@@ -76,7 +76,10 @@ function Index({ studentOnSubjectId }: { studentOnSubjectId: string }) {
       </div>
 
       {studentReport.data ? (
-        <div className="flex justify-center overflow-auto px-4 pb-24">
+        <div
+          data-guide="student-report"
+          className="flex justify-center overflow-auto px-4 pb-24"
+        >
           <StudentReportHTML ref={svgRef} data={studentReport.data} />
         </div>
       ) : (

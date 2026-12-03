@@ -158,6 +158,14 @@ type Props = {
 
 const WRITE_TOOLS: MenuItem["title"][] = ["Attendance", "AttendanceQRCode"];
 
+// data-guide names for the demo guide: "footer-group-tools",
+// "footer-wheel-of-name", "footer-attendance-qr-code", ...
+const toGuideName = (name: string) =>
+  name
+    .replace(/([a-z])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+    .toLowerCase();
+
 function FooterSubject({ setSelectFooter, selectFooter, archived }: Props) {
   const language = useGetLanguage();
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -183,6 +191,7 @@ function FooterSubject({ setSelectFooter, selectFooter, archived }: Props) {
             return (
               <div key={group.group} className="relative flex w-full md:w-auto">
                 <button
+                  data-guide={`footer-group-${toGuideName(group.group)}`}
                   onClick={() =>
                     setOpenGroup((prev) =>
                       prev === group.group ? null : group.group,
@@ -212,6 +221,7 @@ function FooterSubject({ setSelectFooter, selectFooter, archived }: Props) {
                     {group.items.map((menu) => (
                       <button
                         key={menu.title}
+                        data-guide={`footer-${toGuideName(menu.title)}`}
                         onClick={() => {
                           setSelectFooter(() =>
                             selectFooter === menu.title ? "EMTY" : menu.title,

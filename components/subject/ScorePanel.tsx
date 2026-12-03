@@ -95,7 +95,10 @@ function ScorePanel({
   }
 
   return (
-    <div className="flex w-full min-w-0 flex-col bg-white font-Anuphan">
+    <div
+      data-guide="score-panel"
+      className="flex w-full min-w-0 flex-col bg-white font-Anuphan"
+    >
       <header className="flex flex-col gap-0.5 border-b border-gray-100 px-5 pb-3 pt-5">
         <h2 className="text-lg font-semibold text-icon-color">
           {title ?? studentPointsLanguage.panelTitle(lang)}
@@ -262,6 +265,7 @@ function ScorePanel({
         <button
           type="button"
           disabled={isLoading || !selectScoreOnSubject}
+          data-guide="give-points"
           onClick={() => {
             if (!selectScoreOnSubject) return;
             onCreateScore?.({

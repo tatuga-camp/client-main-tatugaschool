@@ -196,6 +196,7 @@ function Subjects({ schoolId }: Props) {
   const createButton = (
     <button
       type="button"
+      data-guide="create-subject"
       onClick={() => setTriggerCreateSubject(true)}
       disabled={!educationYear}
       className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-color px-5 font-semibold text-white transition-colors hover:bg-primary-color-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-color/30 active:bg-primary-color-focus disabled:opacity-60 sm:w-auto"

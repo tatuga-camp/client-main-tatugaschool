@@ -129,6 +129,7 @@ function QRCodeGenerator({ onClose }: Props) {
         </div>
         <button
           onClick={onClose}
+          data-guide="footer-group-tools"
           aria-label="Close"
           className="rounded-full bg-gray-200 p-2 text-gray-600 transition-colors hover:bg-red-500 hover:text-white"
         >

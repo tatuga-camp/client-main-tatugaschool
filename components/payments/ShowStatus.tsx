@@ -1,5 +1,5 @@
 import { useStripe } from "@stripe/react-stripe-js";
-import { PaymentIntent } from "@stripe/stripe-js";
+import type { PaymentIntent } from "@stripe/stripe-js";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";

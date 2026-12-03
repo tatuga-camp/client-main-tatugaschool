@@ -394,6 +394,7 @@ const TreasurePicker = ({
                 <button
                   type="button"
                   onClick={close}
+                  data-guide="footer-group-tools"
                   aria-label={CardPickerLanguage.close(lang)}
                   className={`flex h-10 w-10 items-center justify-center rounded-full border text-xl transition ${barPill}`}
                 >

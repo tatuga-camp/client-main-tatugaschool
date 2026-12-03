@@ -135,6 +135,7 @@ function SubjectCard({
       ) : (
         <Link
           href={`/subject/${subject.id}`}
+          data-guide="subject-card"
           style={{ pointerEvents: isDragging ? "none" : "auto" }}
           className="flex grow flex-col rounded-3xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-color/30"
         >

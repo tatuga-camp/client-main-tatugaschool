@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { isDemoMode } from "../demo/mode";
 import { User } from "../interfaces";
 
 const TAWK_TO_PROPERTY_ID = "67dade5ac029cf190fdd8c17";
@@ -153,6 +154,8 @@ export default function useTawkChat(params: {
   // explicit Chat Support click still loads it there.
   useEffect(() => {
     if (!params.user) return;
+    // The demo's user is not a real visitor: never load Tawk for them.
+    if (isDemoMode()) return;
     if (window.origin.includes("localhost:")) return;
     if (status === "idle") {
       load(params.user, params.schoolId);
@@ -166,6 +169,7 @@ export default function useTawkChat(params: {
   // keep the dashboard identity on the logged-in visitor too.
   useEffect(() => {
     if (currentStatus !== "ready") return;
+    if (isDemoMode()) return;
     if (!params.user || !params.login) return;
     if (loggedInUserId === params.login.userId) return;
     loggedInUserId = params.login.userId;
@@ -205,6 +209,7 @@ export default function useTawkChat(params: {
 
   const openChat = useCallback(() => {
     if (!params.user) return;
+    if (isDemoMode()) return;
     open(params.user, params.schoolId);
   }, [params.user, params.schoolId]);
 
