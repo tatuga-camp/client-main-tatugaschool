@@ -314,6 +314,7 @@ export default function QuestionList({
           <button
             key={type}
             type="button"
+            data-guide={type === "SINGLE" ? "quiz-question-type" : undefined}
             onClick={() => add(type)}
             className="rounded-xl px-3 py-2 text-left text-sm text-icon-color hover:bg-primary-color/10"
           >
@@ -417,6 +418,7 @@ export default function QuestionList({
                 )}
                 <button
                   type="button"
+                  data-guide="quiz-add-question"
                   onClick={() =>
                     setMenuAnchor((a) => (a === "empty" ? null : "empty"))
                   }
@@ -471,6 +473,7 @@ export default function QuestionList({
               <div className="relative">
                 <button
                   type="button"
+                  data-guide="quiz-add-question"
                   onClick={() =>
                     setMenuAnchor((a) => (a === "row" ? null : "row"))
                   }

@@ -85,6 +85,7 @@ function RailGroup({
 }) {
   return (
     <div
+      data-guide={first ? "classwork-type" : undefined}
       className={`flex flex-col gap-3 ${first ? "" : "border-t border-gray-100 pt-4"}`}
     >
       <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">
@@ -578,7 +579,10 @@ function ClassworkView({
                 disabled={!!classwork?.id}
                 itemTemplate={(item) => {
                   return (
-                    <div className="flex items-center gap-2">
+                    <div
+                      data-guide={`classwork-type-${item.value === "Quiz" ? "quiz" : item.value}`}
+                      className="flex items-center gap-2"
+                    >
                       {item.icon}
                       <span>{item.title}</span>
                     </div>

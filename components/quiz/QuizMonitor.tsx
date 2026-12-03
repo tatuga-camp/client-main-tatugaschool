@@ -146,6 +146,11 @@ export default function QuizMonitor({
               <li key={row.studentOnAssignmentId}>
                 <button
                   type="button"
+                  data-guide={
+                    row.status === "SUBMITTED"
+                      ? "quiz-monitor-row-submitted"
+                      : "quiz-monitor-row"
+                  }
                   onClick={() => setSelected(row.studentOnAssignmentId)}
                   className="grid w-full grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 text-left hover:bg-background-color md:grid-cols-[2fr_1fr_1.5fr_1fr_1fr]"
                 >

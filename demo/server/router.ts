@@ -22,6 +22,7 @@ import { registerAssignAndGradeRoutes } from "./handlers/topics/assign-and-grade
 import { registerGivePointsRoutes } from "./handlers/topics/give-points";
 import { registerSubjectToolsRoutes } from "./handlers/topics/subject-tools";
 import { registerGradesAndReportsRoutes } from "./handlers/topics/grades-and-reports";
+import { registerMakeAQuizRoutes } from "./handlers/topics/make-a-quiz";
 import { DEMO_UNAVAILABLE_MESSAGE, serverError, unavailable } from "./responses";
 
 export { DEMO_UNAVAILABLE_MESSAGE };
@@ -214,3 +215,6 @@ registerAssignAndGradeRoutes(route);
 registerGivePointsRoutes(route);
 registerSubjectToolsRoutes(route);
 registerGradesAndReportsRoutes(route);
+// After assign-and-grade: it wraps that topic's POST and PATCH /v1/assignments
+// (quizzes are created only in "make-a-quiz"; quiz settings are kept).
+registerMakeAQuizRoutes(route);

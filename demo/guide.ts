@@ -61,6 +61,33 @@ export type DemoTopic = {
   /** The finish card's heading and line, once every step is done. */
   finishTitle: (l: Language) => string;
   finishBody: (l: Language) => string;
+  /**
+   * A panel button shown on one step that does that step's work with sample
+   * data (topic 1 has its own "Add 10 sample students" in DemoGuide).
+   */
+  panelAction?: DemoPanelAction;
+};
+
+export type DemoPanelAction = {
+  /** The step whose instruction the button sits under, while it is current. */
+  stepId: string;
+  label: (l: Language) => string;
+  /** False hides the button (e.g. nothing on this page to add to). */
+  available: (store: DemoStore, route: DemoRoute) => boolean;
+  /** Does the work through the fake server (`request` is handleDemoRequest). */
+  run: (
+    store: DemoStore,
+    route: DemoRoute,
+    request: (req: DemoPanelRequest) => { status: number; data: unknown },
+  ) => void;
+};
+
+/** What a panel action sends to the fake server (demo/server/router.ts DemoRequest). */
+export type DemoPanelRequest = {
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  path: string;
+  query: Record<string, string>;
+  body: unknown;
 };
 
 export type GuideProgress = {

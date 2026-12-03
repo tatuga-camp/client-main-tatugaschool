@@ -211,8 +211,15 @@ function GuideRing({ targets, caption }: Props) {
         const offscreen =
           rect.bottom > window.innerHeight - 96 - barSpace() || rect.top < 80;
         const clipped = isClippedByAncestor(rendered);
-        const { fixed } = fixedContext(rendered);
-        if ((offscreen || clipped) && !fixed && !isUnderPopup(rendered)) {
+        const { fixed, scroller } = fixedContext(rendered);
+        // A better choice inside a popup's own scrolling box (the Type list of
+        // the create-classwork form on a phone, under the visible Publish
+        // button) is scrolled to within that box. A missing one is handled by
+        // the popup branch below.
+        const scrollable = fixed
+          ? reason === "better" && !!scroller
+          : !isUnderPopup(rendered);
+        if ((offscreen || clipped) && scrollable) {
           markRingScrolled(scrollMemory.current, reason, rendered);
           rendered.scrollIntoView({
             block: offscreen ? "center" : "nearest",

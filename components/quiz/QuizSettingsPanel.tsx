@@ -221,6 +221,7 @@ export default function QuizSettingsPanel({
           {quizLanguage.timeLimit(lang)}
           <input
             type="number"
+            data-guide="quiz-time-limit"
             min={1}
             max={600}
             disabled={disabled}
@@ -272,6 +273,12 @@ export default function QuizSettingsPanel({
 
       <button
         type="button"
+        data-guide={
+          form.settings.timeLimitMinutes &&
+          form.settings.timeLimitMinutes !== serverForm.settings.timeLimitMinutes
+            ? "quiz-save-settings"
+            : undefined
+        }
         onClick={save}
         disabled={disabled || update.isPending || beginDateMissing}
         title={disabled ? quizLanguage.generationLocked(lang) : undefined}

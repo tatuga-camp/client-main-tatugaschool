@@ -8,6 +8,7 @@ import { assignAndGradeTopic } from "./assign-and-grade";
 import { firstSubjectTopic } from "./firstSubject";
 import { givePointsTopic } from "./give-points";
 import { gradesAndReportsTopic } from "./grades-and-reports";
+import { makeAQuizTopic } from "./make-a-quiz";
 import { subjectToolsTopic } from "./subject-tools";
 import { takeAttendanceTopic } from "./take-attendance";
 
@@ -15,6 +16,7 @@ const TOPICS: Record<DemoTopicId, DemoTopic> = {
   "first-subject": firstSubjectTopic,
   "take-attendance": takeAttendanceTopic,
   "assign-and-grade": assignAndGradeTopic,
+  "make-a-quiz": makeAQuizTopic,
   "give-points": givePointsTopic,
   "subject-tools": subjectToolsTopic,
   "grades-and-reports": gradesAndReportsTopic,
