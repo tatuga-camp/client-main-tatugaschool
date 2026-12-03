@@ -13,6 +13,7 @@
 
 import {
   Assignment,
+  AssignmentOnQuiz,
   Attendance,
   AttendanceRow,
   AttendanceStatusList,
@@ -40,6 +41,8 @@ import { seedAssignAndGrade } from "./seeds/assign-and-grade";
 import { seedGivePoints } from "./seeds/give-points";
 import { seedSubjectTools } from "./seeds/subject-tools";
 import { seedGradesAndReports } from "./seeds/grades-and-reports";
+import { seedMakeAQuiz } from "./seeds/make-a-quiz";
+import type { DemoQuizRun } from "./quizClass";
 import { isMemoryStorage } from "./storageShim";
 
 /**
@@ -90,6 +93,10 @@ export type DemoStore = {
   commentOnAssignments: CommentOnAssignment[];
   /** Points given to a student from a score item (scoreOnSubjects). */
   scoreOnStudents: ScoreOnStudent[];
+  /** Questions of quizzes (Assignment type "Quiz"). */
+  quizQuestions: AssignmentOnQuiz[];
+  /** The simulated class taking each published quiz (demo/quizClass.ts). */
+  quizRuns: DemoQuizRun[];
   /**
    * `data-guide` names a "seen" step has seen on screen (see demo/guide.ts).
    * Written by the guide, never by the fake server. Start over clears it.
@@ -118,6 +125,7 @@ const SEEDS: Record<DemoTopicId, (language: "en" | "th") => DemoStore> = {
   "first-subject": (language) => seedFirstSubject(language),
   "take-attendance": (language) => seedTakeAttendance(language),
   "assign-and-grade": (language) => seedAssignAndGrade(language),
+  "make-a-quiz": (language) => seedMakeAQuiz(language),
   "give-points": (language) => seedGivePoints(language),
   "subject-tools": (language) => seedSubjectTools(language),
   "grades-and-reports": (language) => seedGradesAndReports(language),
@@ -148,6 +156,8 @@ const OPTIONAL_LIST_KEYS = [
   "fileOnStudentOnAssignments",
   "commentOnAssignments",
   "scoreOnStudents",
+  "quizQuestions",
+  "quizRuns",
 ] as const satisfies readonly (keyof DemoStore)[];
 
 /** The empty lists every store starts with; seeds spread this in. */
@@ -164,6 +174,8 @@ export function emptyTopicLists(): Pick<
     fileOnStudentOnAssignments: [],
     commentOnAssignments: [],
     scoreOnStudents: [],
+    quizQuestions: [],
+    quizRuns: [],
     seenGuides: [],
   };
 }

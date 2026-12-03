@@ -16,6 +16,8 @@ export type GuideViewProps = {
   freshDoneIds: string[];
   persistent: boolean;
   showSampleButton: boolean;
+  /** The sample button's text; "Add 10 sample students" when not given. */
+  sampleLabel?: string;
   addingSamples: boolean;
   onAddSamples: () => void;
   onStartOver: () => void;
@@ -146,7 +148,7 @@ export function GuideContent(props: GuideViewProps) {
                     className="mt-3 flex h-10 items-center gap-2 rounded-xl border border-primary-color/30 bg-white px-3 text-sm font-semibold text-primary-color transition-colors hover:bg-primary-color/10 disabled:opacity-60"
                   >
                     <FiPlus aria-hidden />
-                    {t.addSampleStudents(lang)}
+                    {props.sampleLabel ?? t.addSampleStudents(lang)}
                   </button>
                 )}
               </div>

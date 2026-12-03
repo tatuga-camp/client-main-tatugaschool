@@ -181,6 +181,7 @@ test("DEMO_TOPIC_IDS lists the live topics in how-to order", () => {
     "first-subject",
     "take-attendance",
     "assign-and-grade",
+    "make-a-quiz",
     "give-points",
     "subject-tools",
     "grades-and-reports",

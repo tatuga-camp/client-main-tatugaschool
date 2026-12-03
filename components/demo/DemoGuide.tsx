@@ -329,6 +329,28 @@ function ActiveGuide({ topicId }: { topicId: DemoTopicId }) {
     }
   }, [sampleClassroom, addingSamples, store, queryClient]);
 
+  // A topic's own panel button (e.g. "Add 3 sample questions").
+  const panelAction = topic.panelAction;
+  let showPanelAction = false;
+  try {
+    showPanelAction =
+      !!panelAction &&
+      progress.currentStep?.id === panelAction.stepId &&
+      panelAction.available(store, route);
+  } catch {
+    showPanelAction = false;
+  }
+  const runPanelAction = useCallback(() => {
+    if (!panelAction || addingSamples) return;
+    setAddingSamples(true);
+    try {
+      panelAction.run(loadDemoStore(topicId), route, handleDemoRequest);
+      void queryClient.invalidateQueries();
+    } finally {
+      setAddingSamples(false);
+    }
+  }, [panelAction, addingSamples, topicId, route, queryClient]);
+
   // All three leave with a full page load, and none clears the demo flag
   // here: this page stays mounted with demo data until the browser has
   // unloaded it, and a request fired in that gap with the flag already off
@@ -380,9 +402,11 @@ function ActiveGuide({ topicId }: { topicId: DemoTopicId }) {
     freshDoneIds,
     persistent,
     showSampleButton:
-      progress.currentStep?.id === "add-students" && !!sampleClassroom,
+      showPanelAction ||
+      (progress.currentStep?.id === "add-students" && !!sampleClassroom),
+    sampleLabel: showPanelAction ? panelAction?.label(lang) : undefined,
     addingSamples,
-    onAddSamples: addSamples,
+    onAddSamples: showPanelAction ? runPanelAction : addSamples,
     onStartOver: startOver,
     onExit: exit,
     onSignUp: signUp,

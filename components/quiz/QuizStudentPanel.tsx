@@ -243,6 +243,11 @@ export default function QuizStudentPanel({
     >
       <aside
         ref={panelRef}
+        data-guide={
+          attempt?.submittedAt
+            ? "quiz-student-panel-submitted"
+            : "quiz-student-panel"
+        }
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

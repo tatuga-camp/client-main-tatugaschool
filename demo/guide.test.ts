@@ -352,7 +352,8 @@ test("every topic: progress counts its own steps (n of N)", () => {
 test("nextTopicId follows the how-to order and ends after the last topic", () => {
   assert.equal(nextTopicId("first-subject"), "take-attendance");
   assert.equal(nextTopicId("take-attendance"), "assign-and-grade");
-  assert.equal(nextTopicId("assign-and-grade"), "give-points");
+  assert.equal(nextTopicId("assign-and-grade"), "make-a-quiz");
+  assert.equal(nextTopicId("make-a-quiz"), "give-points");
   assert.equal(nextTopicId("give-points"), "subject-tools");
   assert.equal(nextTopicId("subject-tools"), "grades-and-reports");
   assert.equal(nextTopicId("grades-and-reports"), null);

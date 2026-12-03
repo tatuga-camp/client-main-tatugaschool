@@ -19,6 +19,7 @@ export type DemoTopicId =
   | "first-subject"
   | "take-attendance"
   | "assign-and-grade"
+  | "make-a-quiz"
   | "give-points"
   | "subject-tools"
   | "grades-and-reports";
@@ -28,6 +29,7 @@ export const DEMO_TOPIC_IDS: DemoTopicId[] = [
   "first-subject",
   "take-attendance",
   "assign-and-grade",
+  "make-a-quiz",
   "give-points",
   "subject-tools",
   "grades-and-reports",

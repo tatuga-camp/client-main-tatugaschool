@@ -403,6 +403,7 @@ export default function QuizEditorPage({
               >
                 <button
                   type="button"
+                  data-guide="quiz-publish"
                   onClick={() =>
                     isPublished ? saveChanges() : setStatus("Published")
                   }
@@ -502,6 +503,7 @@ export default function QuizEditorPage({
                 <button
                   key={t}
                   type="button"
+                  data-guide={`quiz-tab-${t}`}
                   onClick={() => selectTab(t)}
                   aria-current={active ? "page" : undefined}
                   className={`flex h-full shrink-0 flex-col justify-center border-b-2 px-3 text-left transition md:px-4 ${
