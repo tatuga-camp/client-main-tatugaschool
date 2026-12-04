@@ -70,6 +70,15 @@ export const studentPointsLanguage = {
   sortByName: t("Name", "ชื่อ"),
   sortByNumber: t("Number", "เลขที่"),
   defaultOrder: t("Custom order", "ลำดับที่จัดเอง"),
+  searchPlaceholder: t("Search students", "ค้นหานักเรียน"),
+  searchStudent: t(
+    "Search by name, last name or number",
+    "ค้นหาด้วยชื่อ นามสกุล หรือเลขที่",
+  ),
+  noSearchResults: (query: string) => (language: Language) =>
+    language === "th"
+      ? `ไม่พบนักเรียนที่ตรงกับ "${query}"`
+      : `No students match "${query}"`,
   noStudents: t("No students in this subject yet", "ยังไม่มีนักเรียนในวิชานี้"),
   noStudentsHint: t(
     "Add students to this subject's classroom. They show up here automatically.",

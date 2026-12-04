@@ -15,7 +15,12 @@ import {
 import { Toast } from "primereact/toast";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { BsPeople } from "react-icons/bs";
-import { IoClose, IoStar, IoTrophy } from "react-icons/io5";
+import {
+  IoClose,
+  IoSearchOutline,
+  IoStar,
+  IoTrophy,
+} from "react-icons/io5";
 import { MdChecklist } from "react-icons/md";
 import { TbUsers } from "react-icons/tb";
 import Swal from "sweetalert2";
@@ -100,6 +105,7 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
   const [triggerNoStudents, setTriggerNoStudents] = useState<boolean>(false);
   const hasShownNoStudentsRef = useRef(false);
 
+  const [search, setSearch] = useState("");
   const [datePreset, setDatePreset] = useState<DatePreset>("all");
   const [dateRange, setDateRange] = useState<DateRange | null>(null);
   const scoreOnStudents = useGetScoreOnStudent({
@@ -194,6 +200,14 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
       }
     });
   }, [students, periodTotals, selectFilter]);
+
+  const query = search.trim().toLowerCase();
+  const visibleStudents = useMemo(() => {
+    if (!query) return displayStudents;
+    return displayStudents.filter((s) =>
+      `${s.number} ${s.firstName} ${s.lastName}`.toLowerCase().includes(query),
+    );
+  }, [displayStudents, query]);
 
   // "Who's on top" for the period banner.
   const periodLeaders = useMemo(() => {
@@ -294,15 +308,26 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
 
   const selectedCount = students.filter((item) => item.select).length;
   const allSelected =
-    students.length > 0 && students.every((item) => item.select);
+    visibleStudents.length > 0 && visibleStudents.every((item) => item.select);
   const isReorderable =
     !archived &&
     !selectFilter &&
+    !query &&
     !triggerSelectMultipleStudent &&
     !studentReorder.isPending;
 
   const setAllSelected = (select: boolean) => {
     setStudents((prev) => prev.map((item) => ({ ...item, select })));
+  };
+
+  // "Select all" only touches the students the search is showing.
+  const toggleVisibleSelected = () => {
+    const visibleIds = new Set(visibleStudents.map((item) => item.id));
+    setStudents((prev) =>
+      prev.map((item) =>
+        visibleIds.has(item.id) ? { ...item, select: !allSelected } : item,
+      ),
+    );
   };
 
   const exitSelectMode = () => {
@@ -402,6 +427,17 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
                   setDateRange(range);
                 }}
               />
+              <label className="relative w-full sm:w-56 lg:w-52">
+                <IoSearchOutline className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={studentPointsLanguage.searchPlaceholder(lang)}
+                  aria-label={studentPointsLanguage.searchStudent(lang)}
+                  className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm text-icon-color outline-none transition placeholder:text-gray-400 focus:border-primary-color focus:ring-2 focus:ring-primary-color/20"
+                />
+              </label>
               <Filter lang={lang} value={selectFilter} onClick={changeSort} />
             </>
           )}
@@ -538,7 +574,7 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
                 onDragEnd={handleDragEnd}
               >
                 <SortableContext
-                  items={displayStudents}
+                  items={visibleStudents}
                   strategy={rectSortingStrategy}
                 >
                   {studentOnSubjects.isLoading
@@ -555,7 +591,7 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
                           </div>
                         );
                       })
-                    : displayStudents.map((student) => (
+                    : visibleStudents.map((student) => (
                         <StudentCard
                           showSelect={triggerSelectMultipleStudent}
                           isDragable={isReorderable}
@@ -579,6 +615,11 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
                       ))}
                 </SortableContext>
               </DndContext>
+              {query && visibleStudents.length === 0 && (
+                <p className="col-span-full py-10 text-center text-sm text-gray-500">
+                  {studentPointsLanguage.noSearchResults(search.trim())(lang)}
+                </p>
+              )}
             </section>
           </>
         )}
@@ -598,7 +639,7 @@ function Subject({ subjectId, setSelectStudent, toast }: Props) {
         </span>
         <button
           type="button"
-          onClick={() => setAllSelected(!allSelected)}
+          onClick={toggleVisibleSelected}
           className="h-9 rounded-xl px-2 text-sm font-semibold text-primary-color transition-colors hover:bg-primary-color/10 sm:px-3"
         >
           {allSelected
