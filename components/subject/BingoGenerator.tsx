@@ -296,7 +296,9 @@ function BingoGenerator({ subjectId, students, onClose }: Props) {
   return (
     <div
       data-guide="tool-bingo"
-      className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-5xl flex-col rounded-2xl border-2 border-black bg-white font-Anuphan"
+      // One height for both tabs, so the popup does not jump when the teacher
+      // switches tab or the called word changes size.
+      className="flex h-[calc(100dvh-2rem)] max-h-[72rem] w-[calc(100vw-2rem)] max-w-5xl flex-col rounded-2xl border-2 border-black bg-white font-Anuphan"
     >
       <style>{BINGO_CARD_CSS + PAGE_PREVIEW_CSS}</style>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
@@ -563,7 +565,7 @@ function BingoGenerator({ subjectId, students, onClose }: Props) {
           </footer>
         </>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 px-5 py-16 text-center text-gray-400">
+        <div className="flex min-h-0 grow flex-col items-center justify-center gap-2 px-5 py-16 text-center text-gray-400">
           <MdCampaign className="text-6xl" />
           <p className="text-sm font-medium text-gray-600">
             {t.caller_needs_items(language)}
@@ -571,7 +573,7 @@ function BingoGenerator({ subjectId, students, onClose }: Props) {
         </div>
       ) : (
         <div className="grid min-h-0 grow grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_22rem] lg:overflow-hidden">
-          <section className="flex flex-col items-center gap-4 px-5 py-6">
+          <section className="flex flex-col items-center gap-4 px-5 py-6 lg:min-h-0 lg:overflow-y-auto">
             <p className="text-sm font-semibold text-gray-500">
               {t.called_count(language, calledCount, callOrder.length)}
             </p>
