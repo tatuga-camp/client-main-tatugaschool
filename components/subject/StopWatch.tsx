@@ -1,17 +1,24 @@
-import React, { memo, useEffect, useState } from "react";
-import Countdown, { CountdownRenderProps } from "react-countdown";
+import React, { useEffect, useReducer } from "react";
 import InputNumber from "../common/InputNumber";
 import { IoMdClose } from "react-icons/io";
-import {
-  FaPlayCircle,
-  FaRedo,
-  FaRegStopCircle,
-  FaPauseCircle,
-} from "react-icons/fa";
-import { useSound } from "../../hook";
+import { FaPlayCircle, FaRedo, FaPauseCircle } from "react-icons/fa";
 import { MdFullscreen, MdFullscreenExit } from "react-icons/md";
+import {
+  StopwatchState,
+  addStopwatchTime,
+  isStopwatchRunning,
+  pauseStopwatch,
+  resetStopwatch,
+  setStopwatchDuration,
+  startStopwatch,
+  stopwatchDisplay,
+  stopwatchRemaining,
+} from "../../utils/stopwatch";
 
 type Props = {
+  /** The subject's timer, kept outside so it outlives this window. */
+  state: StopwatchState;
+  onChange: (next: StopwatchState) => void;
   onClose: () => void;
 };
 
@@ -31,164 +38,129 @@ const AddTimeButton = ({
   </button>
 );
 
-const MemoizedCountdown = memo(() => {
-  const [time, setTime] = React.useState(10000); // Duration in ms
-  const [minutes, setMinutes] = React.useState(0);
-  const [seconds, setSeconds] = React.useState(10);
-  const [autoStart, setAutoStart] = React.useState(false);
-  const alert = useSound("/sounds/ringing.mp3");
+function Countdown({
+  state,
+  onChange,
+}: Pick<Props, "state" | "onChange">) {
+  const isRunning = isStopwatchRunning(state);
 
-  const handleAddTime = (
-    currentTotal: number,
-    amountMs: number,
-    isRunning: boolean,
-  ) => {
-    const newTotal = currentTotal + amountMs;
-    setTime(newTotal);
+  // The time left is worked out from the clock on every render; this only
+  // asks for those renders while the timer runs.
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!isRunning) return;
+    const id = window.setInterval(tick, 200);
+    return () => window.clearInterval(id);
+  }, [isRunning]);
 
-    // Update inputs to match the new total time roughly
-    const totalSec = Math.ceil(newTotal / 1000);
-    const m = Math.floor(totalSec / 60);
-    const s = totalSec % 60;
-    setMinutes(m);
-    setSeconds(s);
-
-    // Maintain running state
-    setAutoStart(isRunning);
-  };
+  const display = stopwatchDisplay(stopwatchRemaining(state, Date.now()));
+  const totalSeconds = display.minutes * 60 + display.seconds;
+  const set = stopwatchDisplay(state.durationMs);
 
   return (
-    <Countdown
-      autoStart={autoStart}
-      date={Date.now() + time}
-      intervalDelay={0}
-      precision={0}
-      renderer={(props: CountdownRenderProps) => {
-        if (props.api.isCompleted() && props.total === 0) {
-          alert?.play();
-        }
+    <div
+      className={`flex h-full w-full flex-col items-center justify-between gap-4 overflow-y-auto p-4 pt-10 transition-colors duration-500 ${
+        totalSeconds <= 5
+          ? "bg-gradient-to-br from-pink-600 to-rose-600"
+          : "bg-gradient-to-br from-cyan-500 to-blue-600"
+      }`}
+    >
+      {/* Timer Display */}
+      <div className="flex flex-1 items-center justify-center">
+        <div className="flex items-center justify-center rounded-3xl bg-white/90 px-6 py-4 text-6xl font-bold text-gray-800 shadow-2xl backdrop-blur-sm sm:text-7xl md:px-10 md:text-8xl lg:text-9xl">
+          {display.label}
+        </div>
+      </div>
 
-        // Determine if the timer is currently active (running)
-        const isRunning =
-          props.api.isStarted() &&
-          !props.api.isPaused() &&
-          !props.api.isStopped();
+      {/* Controls Container */}
+      <div className="flex w-full max-w-2xl flex-col gap-4 rounded-2xl bg-black/10 p-4 backdrop-blur-md">
+        {/* Play/Pause/Reset Controls */}
+        <div className="flex items-center justify-center gap-4 sm:gap-6">
+          {!isRunning ? (
+            <button
+              onClick={() => onChange(startStopwatch(state, Date.now()))}
+              title="Start"
+              className="group flex items-center justify-center rounded-full bg-white p-3 text-green-500 shadow-lg transition hover:scale-110 hover:text-green-600 sm:p-4"
+            >
+              <FaPlayCircle size={32} className="sm:text-4xl" />
+            </button>
+          ) : (
+            <button
+              onClick={() => onChange(pauseStopwatch(state, Date.now()))}
+              title="Pause"
+              className="group flex items-center justify-center rounded-full bg-white p-3 text-yellow-500 shadow-lg transition hover:scale-110 hover:text-yellow-600 sm:p-4"
+            >
+              <FaPauseCircle size={32} className="sm:text-4xl" />
+            </button>
+          )}
 
-        return (
-          <div
-            className={`flex h-full w-full flex-col items-center justify-between gap-4 overflow-y-auto p-4 pt-10 transition-colors duration-500 ${
-              props.total < 6000
-                ? "bg-gradient-to-br from-pink-600 to-rose-600"
-                : "bg-gradient-to-br from-cyan-500 to-blue-600"
-            }`}
+          <button
+            onClick={() => onChange(resetStopwatch(state))}
+            title="Reset"
+            className="group flex items-center justify-center rounded-full bg-white p-3 text-red-500 shadow-lg transition hover:scale-110 hover:text-red-600 sm:p-4"
           >
-            {/* Timer Display */}
-            <div className="flex flex-1 items-center justify-center">
-              <div className="flex items-center justify-center rounded-3xl bg-white/90 px-6 py-4 text-6xl font-bold text-gray-800 shadow-2xl backdrop-blur-sm sm:text-7xl md:px-10 md:text-8xl lg:text-9xl">
-                {props.formatted.minutes}:{props.formatted.seconds}
-              </div>
-            </div>
+            <FaRedo size={24} className="sm:text-3xl" />
+          </button>
+        </div>
 
-            {/* Controls Container */}
-            <div className="flex w-full max-w-2xl flex-col gap-4 rounded-2xl bg-black/10 p-4 backdrop-blur-md">
-              {/* Play/Pause/Reset Controls */}
-              <div className="flex items-center justify-center gap-4 sm:gap-6">
-                {!isRunning ? (
-                  <button
-                    onClick={() => {
-                      props.api.start();
-                      setAutoStart(true);
-                    }}
-                    title="Start"
-                    className="group flex items-center justify-center rounded-full bg-white p-3 text-green-500 shadow-lg transition hover:scale-110 hover:text-green-600 sm:p-4"
-                  >
-                    <FaPlayCircle size={32} className="sm:text-4xl" />
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => {
-                      props.api.pause();
-                      setAutoStart(false);
-                    }}
-                    title="Pause"
-                    className="group flex items-center justify-center rounded-full bg-white p-3 text-yellow-500 shadow-lg transition hover:scale-110 hover:text-yellow-600 sm:p-4"
-                  >
-                    <FaPauseCircle size={32} className="sm:text-4xl" />
-                  </button>
-                )}
-
-                <button
-                  onClick={() => {
-                    props.api.stop();
-                    setAutoStart(false);
-                  }}
-                  title="Reset"
-                  className="group flex items-center justify-center rounded-full bg-white p-3 text-red-500 shadow-lg transition hover:scale-110 hover:text-red-600 sm:p-4"
-                >
-                  <FaRedo size={24} className="sm:text-3xl" />
-                </button>
-              </div>
-
-              {/* Add Time Buttons */}
-              <div className="flex flex-col gap-2 border-t border-white/10 pt-2">
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <span className="mr-1 text-xs font-medium uppercase tracking-wider text-white/80">
-                    Sec:
-                  </span>
-                  <AddTimeButton
-                    label="+5s"
-                    onClick={() => handleAddTime(props.total, 5000, isRunning)}
-                  />
-                  <AddTimeButton
-                    label="+10s"
-                    onClick={() => handleAddTime(props.total, 10000, isRunning)}
-                  />
-                  <AddTimeButton
-                    label="+30s"
-                    onClick={() => handleAddTime(props.total, 30000, isRunning)}
-                  />
-                </div>
-              </div>
-
-              {/* Manual Input Setup */}
-              <div className="flex flex-col items-center justify-center gap-2 border-t border-white/10 pt-2 sm:flex-row sm:gap-4">
-                <div className="w-32 sm:w-40">
-                  <InputNumber
-                    min={0}
-                    max={120}
-                    value={minutes}
-                    onValueChange={(value) => {
-                      setMinutes(value);
-                      setTime(value * 60000 + seconds * 1000);
-                      setAutoStart(false);
-                    }}
-                    prefix="Minutes: "
-                  />
-                </div>
-                <div className="w-32 sm:w-40">
-                  <InputNumber
-                    min={0}
-                    max={60}
-                    value={seconds}
-                    onValueChange={(value) => {
-                      setSeconds(value);
-                      setTime(minutes * 60000 + value * 1000);
-                      setAutoStart(false);
-                    }}
-                    prefix="Seconds: "
-                  />
-                </div>
-              </div>
-            </div>
+        {/* Add Time Buttons */}
+        <div className="flex flex-col gap-2 border-t border-white/10 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="mr-1 text-xs font-medium uppercase tracking-wider text-white/80">
+              Sec:
+            </span>
+            {[5, 10, 30].map((seconds) => (
+              <AddTimeButton
+                key={seconds}
+                label={`+${seconds}s`}
+                onClick={() =>
+                  onChange(addStopwatchTime(state, seconds * 1000, Date.now()))
+                }
+              />
+            ))}
           </div>
-        );
-      }}
-    />
-  );
-});
-MemoizedCountdown.displayName = "MemoizedCountdown";
+        </div>
 
-function StopWatch({ onClose }: Props) {
+        {/* Manual Input Setup */}
+        <div className="flex flex-col items-center justify-center gap-2 border-t border-white/10 pt-2 sm:flex-row sm:gap-4">
+          <div className="w-32 sm:w-40">
+            <InputNumber
+              min={0}
+              max={120}
+              value={set.minutes}
+              onValueChange={(value) => {
+                const minutes = value ?? 0;
+                // Only a typed change stops the timer, not +5s moving the box.
+                if (minutes === set.minutes) return;
+                onChange(
+                  setStopwatchDuration(minutes * 60000 + set.seconds * 1000),
+                );
+              }}
+              prefix="Minutes: "
+            />
+          </div>
+          <div className="w-32 sm:w-40">
+            <InputNumber
+              min={0}
+              max={59}
+              value={set.seconds}
+              onValueChange={(value) => {
+                const seconds = value ?? 0;
+                if (seconds === set.seconds) return;
+                onChange(
+                  setStopwatchDuration(set.minutes * 60000 + seconds * 1000),
+                );
+              }}
+              prefix="Seconds: "
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StopWatch({ state, onChange, onClose }: Props) {
   const [triggerFull, setTriggerFull] = React.useState(false);
 
   return (
@@ -222,9 +194,9 @@ function StopWatch({ onClose }: Props) {
         </button>
       </div>
 
-      <MemoizedCountdown />
+      <Countdown state={state} onChange={onChange} />
     </div>
   );
 }
 
-export default memo(StopWatch);
+export default StopWatch;

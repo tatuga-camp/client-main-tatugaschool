@@ -78,7 +78,6 @@ function AttendanceTableSetting({ table, toast, onDelete }: Props) {
     (AttendanceTable & { statusLists: AttendanceStatusList[] }) | undefined
   >(table);
   const updateTable = useUpdateAttendanceTable();
-  const updateStatus = useUpdateAttendanceStatus();
   const deleteAttendanceTable = useDeleteAttendanceTable();
 
   useEffect(() => {
@@ -175,10 +174,6 @@ function AttendanceTableSetting({ table, toast, onDelete }: Props) {
     }
   };
 
-  const usedColors = (tableData?.statusLists ?? []).map((s) =>
-    s.color.toLowerCase(),
-  );
-
   return (
     <div className="flex flex-col gap-8 font-Anuphan text-icon-color">
       {/* GENERAL */}
@@ -269,44 +264,7 @@ function AttendanceTableSetting({ table, toast, onDelete }: Props) {
           </>
         }
       >
-        <div className="rounded-2xl border border-gray-200 bg-white">
-          <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2 text-xs font-medium text-gray-500">
-            <span className="w-9 shrink-0" />
-            <span className="flex-1 px-2">
-              {attendanceTableSettingLanguage.name(language)}
-            </span>
-            <span className="w-20 shrink-0 px-2">
-              {attendanceTableSettingLanguage.value(language)}
-            </span>
-            <span className="flex w-9 shrink-0 justify-center">
-              {updateStatus.isPending && (
-                <span
-                  title={attendanceTableUiLanguage.saving(language)}
-                  className="h-3 w-3 animate-spin rounded-full border-2 border-primary-color border-t-transparent"
-                />
-              )}
-            </span>
-          </div>
-          <ul>
-            {tableData?.statusLists.map((status) => (
-              <AttendanceStatusRow
-                toast={toast}
-                updateStatus={updateStatus}
-                key={status.id}
-                status={status}
-              />
-            ))}
-          </ul>
-          <CreateAttendanceStatus
-            attendanceTableId={table.id}
-            toast={toast}
-            defaultColor={
-              PRESET_COLORS.find(
-                (c) => !usedColors.includes(c.toLowerCase()),
-              ) ?? PRESET_COLORS[0]
-            }
-          />
-        </div>
+        <AttendanceStatusListEditor table={table} toast={toast} />
       </SettingsSection>
 
       {/* DANGER ZONE */}
@@ -342,6 +300,62 @@ function AttendanceTableSetting({ table, toast, onDelete }: Props) {
 }
 
 export default AttendanceTableSetting;
+
+/**
+ * The list of a table's statuses: rename, recolor, revalue, delete and add.
+ * Every change saves on its own. Used by the table settings and by the
+ * take-attendance popup.
+ */
+export function AttendanceStatusListEditor({
+  table,
+  toast,
+}: {
+  table: AttendanceTable & { statusLists: AttendanceStatusList[] };
+  toast: React.RefObject<Toast>;
+}) {
+  const { data: language = "en" } = useGetLanguage();
+  const updateStatus = useUpdateAttendanceStatus();
+  const usedColors = table.statusLists.map((s) => s.color.toLowerCase());
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white">
+      <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2 text-xs font-medium text-gray-500">
+        <span className="w-9 shrink-0" />
+        <span className="flex-1 px-2">
+          {attendanceTableSettingLanguage.name(language)}
+        </span>
+        <span className="w-20 shrink-0 px-2">
+          {attendanceTableSettingLanguage.value(language)}
+        </span>
+        <span className="flex w-9 shrink-0 justify-center">
+          {updateStatus.isPending && (
+            <span
+              title={attendanceTableUiLanguage.saving(language)}
+              className="h-3 w-3 animate-spin rounded-full border-2 border-primary-color border-t-transparent"
+            />
+          )}
+        </span>
+      </div>
+      <ul>
+        {table.statusLists.map((status) => (
+          <AttendanceStatusRow
+            toast={toast}
+            updateStatus={updateStatus}
+            key={status.id}
+            status={status}
+          />
+        ))}
+      </ul>
+      <CreateAttendanceStatus
+        attendanceTableId={table.id}
+        toast={toast}
+        defaultColor={
+          PRESET_COLORS.find((c) => !usedColors.includes(c.toLowerCase())) ??
+          PRESET_COLORS[0]
+        }
+      />
+    </div>
+  );
+}
 
 /* ---------- helpers ---------- */
 

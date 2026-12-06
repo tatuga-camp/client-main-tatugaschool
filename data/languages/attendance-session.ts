@@ -21,6 +21,14 @@ export const attendanceSessionDataLanguage = {
   ),
   studentsTab: t("Students", "นักเรียน"),
   noteTab: t("Note", "โน้ต"),
+  statusesTab: t("Statuses", "สถานะ"),
+  newTable: t("New table", "ตารางใหม่"),
+  statusesOf: (table: string) => (language: Language) =>
+    language === "th" ? `สถานะของตาราง “${table}”` : `Statuses of “${table}”`,
+  statusesNoTable: t(
+    "Create an attendance table first, then set its statuses here.",
+    "สร้างตารางเช็คชื่อก่อน แล้วจึงตั้งค่าสถานะได้ที่นี่",
+  ),
   generalNote: t("General note", "โน้ตของคาบนี้"),
   generalNoteHint: t(
     "Shared note for this session, e.g. topic covered or announcements.",

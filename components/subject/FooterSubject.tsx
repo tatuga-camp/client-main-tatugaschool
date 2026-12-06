@@ -154,6 +154,9 @@ type Props = {
   setSelectFooter: React.Dispatch<React.SetStateAction<ListMenuFooter>>;
   selectFooter: ListMenuFooter;
   archived?: boolean;
+  /** The timer is not a popup like the rest: it has its own open state. */
+  stopwatchOpen: boolean;
+  onToggleStopwatch: () => void;
 };
 
 const WRITE_TOOLS: MenuItem["title"][] = ["Attendance", "AttendanceQRCode"];
@@ -166,9 +169,17 @@ const toGuideName = (name: string) =>
     .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
     .toLowerCase();
 
-function FooterSubject({ setSelectFooter, selectFooter, archived }: Props) {
+function FooterSubject({
+  setSelectFooter,
+  selectFooter,
+  archived,
+  stopwatchOpen,
+  onToggleStopwatch,
+}: Props) {
   const language = useGetLanguage();
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const isActive = (title: MenuItem["title"]) =>
+    title === "StopWatch" ? stopwatchOpen : selectFooter === title;
 
   return (
     <div className="relative w-full max-w-full border-t-2 border-black">
@@ -185,9 +196,7 @@ function FooterSubject({ setSelectFooter, selectFooter, archived }: Props) {
           .filter((group) => group.items.length > 0)
           .map((group, idx) => {
             const isOpen = openGroup === group.group;
-            const groupActive = group.items.some(
-              (i) => i.title === selectFooter,
-            );
+            const groupActive = group.items.some((i) => isActive(i.title));
             return (
               <div key={group.group} className="relative flex w-full md:w-auto">
                 <button
@@ -223,13 +232,17 @@ function FooterSubject({ setSelectFooter, selectFooter, archived }: Props) {
                         key={menu.title}
                         data-guide={`footer-${toGuideName(menu.title)}`}
                         onClick={() => {
-                          setSelectFooter(() =>
-                            selectFooter === menu.title ? "EMTY" : menu.title,
-                          );
+                          if (menu.title === "StopWatch") {
+                            onToggleStopwatch();
+                          } else {
+                            setSelectFooter(() =>
+                              selectFooter === menu.title ? "EMTY" : menu.title,
+                            );
+                          }
                           setOpenGroup(null);
                         }}
                         className={`flex items-center justify-start gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors duration-200 ${
-                          selectFooter === menu.title
+                          isActive(menu.title)
                             ? menu.activeClasses
                             : menu.inactiveClasses
                         }`}

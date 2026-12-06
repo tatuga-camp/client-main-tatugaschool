@@ -36,12 +36,14 @@ import {
   LuCalendarClock,
   LuCheck,
   LuStickyNote,
+  LuTags,
   LuUsers,
 } from "react-icons/lu";
 import Swal from "sweetalert2";
 import {
   attendanceCheckerDataLanugae,
   attendanceSessionDataLanguage,
+  attendanceTableUiLanguage,
 } from "../../data/languages";
 import LoadingSpinner from "../common/LoadingSpinner";
 import TextEditor from "../common/TextEditor";
@@ -52,7 +54,13 @@ import {
   SectionHeading,
   TablePills,
 } from "./AttendanceSessionFields";
+import AttendanceTableCreate from "./AttendanceTableCreate";
+import { AttendanceStatusListEditor } from "./AttendanceTableSetting";
 import QRCode from "./QRCode";
+import {
+  applyStatusTitleChanges,
+  statusTitleChanges,
+} from "../../utils/attendanceStatus";
 import { byStudentNumber } from "../../utils/studentRoster";
 
 type Props = {
@@ -84,12 +92,10 @@ function AttendanceChecker({
   selectAttendanceRow,
 }: Props) {
   const formRef = React.useRef<HTMLFormElement | null>(null);
-  const [selectTable, setSelectTable] = React.useState<
-    | (AttendanceTable & {
-        statusLists: AttendanceStatusList[];
-      })
-    | null
-  >(null);
+  // Only the id is kept: the table itself is read from the query, so
+  // statuses edited in the Statuses tab show up at once.
+  const [selectTableId, setSelectTableId] = React.useState<string | null>(null);
+  const [creatingTable, setCreatingTable] = React.useState(false);
   const [qrCodeURL, setQrCodeURL] = useState<string | null>(null);
   const language = useGetLanguage();
   const lang = language.data ?? "en";
@@ -97,7 +103,9 @@ function AttendanceChecker({
   const createAttendanceRow = useCreateAttendanceRow();
   const updateAttendance = useUpdateManyAttendance();
   const updateAttendanceRow = useUpdateRowAttendance();
-  const [tab, setTab] = React.useState<"students" | "note">("students");
+  const [tab, setTab] = React.useState<"students" | "statuses" | "note">(
+    "students",
+  );
   const [search, setSearch] = React.useState("");
   const removeRow = useDeleteRowAttendance();
   const [attendanceData, setAttendanceData] = React.useState<{
@@ -124,16 +132,45 @@ function AttendanceChecker({
     subjectId: subjectId,
   });
 
+  const selectTable = useMemo(() => {
+    const tables = attendanceTables.data;
+    if (!tables) return null;
+    // When editing, show the statuses of the table this row belongs to.
+    const wantedId = selectAttendanceRow?.attendanceTableId ?? selectTableId;
+    return tables.find((table) => table.id === wantedId) ?? tables[0] ?? null;
+  }, [
+    attendanceTables.data,
+    selectAttendanceRow?.attendanceTableId,
+    selectTableId,
+  ]);
+
+  // Marks are kept by status title. When the teacher renames or deletes a
+  // status in the Statuses tab, the marks already made here follow it.
+  const knownStatuses = React.useRef<{
+    tableId: string;
+    statuses: AttendanceStatusList[];
+  } | null>(null);
   useEffect(() => {
-    if (attendanceTables.data) {
-      // When editing, show the statuses of the table this row belongs to.
-      setSelectTable(
-        attendanceTables.data.find(
-          (table) => table.id === selectAttendanceRow?.attendanceTableId,
-        ) ?? attendanceTables.data[0],
-      );
-    }
-  }, [attendanceTables.data]);
+    if (!selectTable) return;
+    const previous = knownStatuses.current;
+    knownStatuses.current = {
+      tableId: selectTable.id,
+      statuses: selectTable.statusLists,
+    };
+    if (!previous || previous.tableId !== selectTable.id) return;
+    const changes = statusTitleChanges(
+      previous.statuses,
+      selectTable.statusLists,
+    );
+    if (changes.size === 0) return;
+    setStudentAttendances(
+      (students) =>
+        students?.map((student) => ({
+          ...student,
+          status: applyStatusTitleChanges(student.status, changes),
+        })) ?? null,
+    );
+  }, [selectTable]);
 
   useEffect(() => {
     if (studentOnSubjects.data && selectAttendanceRow) {
@@ -516,16 +553,13 @@ function AttendanceChecker({
               <SectionHeading
                 title={attendanceSessionDataLanguage.table(lang)}
               />
-              {attendanceTables.data && attendanceTables.data.length > 0 && (
+              {attendanceTables.data && (
                 <TablePills
                   tables={attendanceTables.data}
                   selectedId={selectTable?.id}
-                  onSelect={(table) =>
-                    setSelectTable(
-                      attendanceTables.data?.find((t) => t.id === table.id) ??
-                        null,
-                    )
-                  }
+                  onSelect={(table) => setSelectTableId(table.id)}
+                  onCreate={() => setCreatingTable(true)}
+                  createLabel={attendanceSessionDataLanguage.newTable(lang)}
                 />
               )}
               {selectTable?.description && (
@@ -605,7 +639,7 @@ function AttendanceChecker({
         <section className="flex min-w-0 flex-col md:min-h-0 md:flex-1">
           <div className="flex shrink-0 flex-col gap-3 border-b p-4 md:px-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex rounded-lg bg-background-color p-1">
+              <div className="flex max-w-full overflow-x-auto rounded-lg bg-background-color p-1">
                 <TabButton
                   active={tab === "students"}
                   onClick={() => setTab("students")}
@@ -616,6 +650,12 @@ function AttendanceChecker({
                       ? `${totalMarked}/${sortedStudents.length}`
                       : undefined
                   }
+                />
+                <TabButton
+                  active={tab === "statuses"}
+                  onClick={() => setTab("statuses")}
+                  icon={<LuTags />}
+                  label={attendanceSessionDataLanguage.statusesTab(lang)}
                 />
                 <TabButton
                   active={tab === "note"}
@@ -696,6 +736,38 @@ function AttendanceChecker({
                     />
                   )}
                 </div>
+              </div>
+            ) : tab === "statuses" ? (
+              <div className="p-4 md:p-5">
+                {selectTable ? (
+                  // Room below for the color picker of the last row.
+                  <div className="mx-auto max-w-2xl pb-40">
+                    <SectionHeading
+                      icon={<LuTags />}
+                      title={attendanceSessionDataLanguage.statusesOf(
+                        selectTable.title,
+                      )(lang)}
+                      description={
+                        <>
+                          {attendanceTableUiLanguage.statusesHint(lang)}{" "}
+                          {attendanceTableUiLanguage.valueHint(lang)}
+                        </>
+                      }
+                    />
+                    <AttendanceStatusListEditor
+                      table={selectTable}
+                      toast={toast}
+                    />
+                  </div>
+                ) : (
+                  !isLoadingList && (
+                    <EmptyState
+                      title={attendanceSessionDataLanguage.statusesNoTable(
+                        lang,
+                      )}
+                    />
+                  )
+                )}
               </div>
             ) : isLoadingList ? (
               <SkeletonRows />
@@ -782,6 +854,18 @@ function AttendanceChecker({
           </button>
         </div>
       </footer>
+
+      {/* NEW TABLE — on top of the popup, which stays as the teacher left it */}
+      {creatingTable && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/60 p-2">
+          <AttendanceTableCreate
+            toast={toast}
+            subjectId={subjectId}
+            onCreated={(table) => setSelectTableId(table.id)}
+            onClose={() => setCreatingTable(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -802,7 +886,7 @@ const TabButton: React.FC<{
     type="button"
     onClick={onClick}
     aria-pressed={active}
-    className={`relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold transition ${
+    className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold transition ${
       active
         ? "bg-white text-primary-color shadow-sm"
         : "text-icon-color/70 hover:text-icon-color"
