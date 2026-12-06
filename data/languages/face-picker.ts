@@ -24,11 +24,11 @@ export const FacePickerLanguage = {
   noFaces: (language: Language) => {
     switch (language) {
       case "en":
-        return "No students detected — make sure they're in the camera's view";
+        return "No faces yet — ask students to look at the camera";
       case "th":
-        return "ไม่พบนักเรียน — โปรดให้นักเรียนอยู่ในมุมมองของกล้อง";
+        return "ยังไม่พบใบหน้า — ให้นักเรียนหันหน้ามองกล้อง";
       default:
-        return "No students detected — make sure they're in the camera's view";
+        return "No faces yet — ask students to look at the camera";
     }
   },
   privacy: (language: Language) => {
@@ -129,6 +129,56 @@ export const FacePickerLanguage = {
         return "คุณคือผู้ถูกเลือก!";
       default:
         return "It's you!";
+    }
+  },
+  starting: (language: Language) => {
+    switch (language) {
+      case "en":
+        return "Starting camera…";
+      case "th":
+        return "กำลังเปิดกล้อง…";
+      default:
+        return "Starting camera…";
+    }
+  },
+  scanning: (language: Language) => {
+    switch (language) {
+      case "en":
+        return "Looking for faces…";
+      case "th":
+        return "กำลังค้นหาใบหน้า…";
+      default:
+        return "Looking for faces…";
+    }
+  },
+  facesFound: (language: Language, count: number) => {
+    switch (language) {
+      case "en":
+        return count === 1 ? "1 face ready" : `${count} faces ready`;
+      case "th":
+        return `พบ ${count} ใบหน้า`;
+      default:
+        return count === 1 ? "1 face ready" : `${count} faces ready`;
+    }
+  },
+  picking: (language: Language) => {
+    switch (language) {
+      case "en":
+        return "Picking…";
+      case "th":
+        return "กำลังสุ่ม…";
+      default:
+        return "Picking…";
+    }
+  },
+  close: (language: Language) => {
+    switch (language) {
+      case "en":
+        return "Close";
+      case "th":
+        return "ปิด";
+      default:
+        return "Close";
     }
   },
 } as const;
