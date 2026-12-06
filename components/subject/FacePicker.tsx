@@ -2,19 +2,27 @@ import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IoMdClose } from "react-icons/io";
-import { IoCheckmark, IoSettingsOutline } from "react-icons/io5";
+import { IoCameraReverseOutline, IoCheckmark } from "react-icons/io5";
 import { useMeasure } from "react-use";
 import { FacePickerLanguage } from "../../data/languages";
 import { useFaceDetector, type FaceBox } from "../../hook/useFaceDetector";
 import { useGetLanguage } from "../../react-query";
 import FaceOverlay from "./face-picker/FaceOverlay";
-import { headRegion } from "./face-picker/overlayMath";
 import { buildRouletteSequence } from "./face-picker/roulette";
 import SoundMenu from "./picker-sound/SoundMenu";
 import { usePickerSound } from "./picker-sound/usePickerSound";
 
 type FacePickerProps = { onClose: () => void };
 type Phase = "live" | "spinning" | "winner";
+
+/** Round dark-glass control that sits on the camera backdrop. 48px: a
+ *  comfortable touch target on an iPad. */
+const GLASS_BUTTON =
+  "flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-white/10 text-xl text-white backdrop-blur transition hover:bg-white/20 active:scale-95";
+
+/** The winner snapshot is drawn at least this large so a far-away face still
+ *  fills the reveal card smoothly instead of as a few blocky pixels. */
+const MIN_SNAPSHOT_PX = 512;
 
 export default function FacePicker({ onClose }: FacePickerProps) {
   const language = useGetLanguage();
@@ -24,6 +32,7 @@ export default function FacePicker({ onClose }: FacePickerProps) {
     status,
     faces,
     videoSize,
+    mirrored,
     devices,
     selectedDeviceId,
     activeDeviceId,
@@ -31,19 +40,22 @@ export default function FacePicker({ onClose }: FacePickerProps) {
     retry,
   } = useFaceDetector();
 
-  const [containerRef, containerSize] = useMeasure<HTMLDivElement>();
+  const [stageRef, stageSize] = useMeasure<HTMLDivElement>();
   const [phase, setPhase] = useState<Phase>("live");
   const [winnerCrop, setWinnerCrop] = useState<string | null>(null);
-  const [highlightIndex, setHighlightIndex] = useState<number | null>(null);
-  const [showSettings, setShowSettings] = useState(false);
+  const [highlightId, setHighlightId] = useState<number | null>(null);
+  const [showCameras, setShowCameras] = useState(false);
   const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   // Always-current mirror of `faces` so the roulette's setTimeout callbacks can
   // read the LIVE detections (the closure's `faces` is stale). The overlay and
-  // the winner crop both index into this, so the highlight box tracks people as
-  // they move and the crop lands on whoever is actually under the box.
+  // the winner crop both read from this, so the highlight tracks people as
+  // they move and the crop lands on whoever is actually under the frame.
   const facesRef = useRef<FaceBox[]>(faces);
   facesRef.current = faces;
+  // The face the roulette last landed on — the fallback winner if everyone
+  // happens to drop out of view on the very last hop.
+  const lastHopRef = useRef<FaceBox | null>(null);
 
   const sound = usePickerSound();
 
@@ -71,43 +83,55 @@ export default function FacePicker({ onClose }: FacePickerProps) {
     onClose();
   }, [onClose]);
 
-  // Crop just the winner's head out of the LIVE video at the instant of the
-  // pick — the only time we snapshot the camera — and mirror it to match the
-  // selfie view, so it can animate up into the centre of the screen.
-  const captureHeadCrop = useCallback(
+  // Snapshot the winner's head square out of the LIVE video at the instant of
+  // the pick — the only time we copy pixels from the camera. The box is
+  // already a true square holding the whole head, so the crop is exactly what
+  // the overlay framed.
+  const captureFace = useCallback(
     (box: FaceBox): string | null => {
       const video = videoRef.current;
       if (!video || video.videoWidth === 0) return null;
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      const head = headRegion(box);
-      const sx = head.x * vw;
-      const sy = head.y * vh;
-      const sw = head.width * vw;
-      const sh = head.height * vh;
-      if (sw <= 0 || sh <= 0) return null;
+      const side = Math.min(box.width * vw, vw, vh);
+      if (side <= 0) return null;
+      const sx = Math.max(0, Math.min(vw - side, box.x * vw));
+      const sy = Math.max(0, Math.min(vh - side, box.y * vh));
+      const out = Math.round(Math.max(side, MIN_SNAPSHOT_PX));
       const canvas = document.createElement("canvas");
-      canvas.width = sw;
-      canvas.height = sh;
+      canvas.width = out;
+      canvas.height = out;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
-      // Flip horizontally so the crop matches the mirrored preview.
-      ctx.translate(sw, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
-      return canvas.toDataURL("image/jpeg", 0.95);
+      ctx.imageSmoothingQuality = "high";
+      if (mirrored) {
+        // Match the selfie-view preview.
+        ctx.translate(out, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, sx, sy, side, side, 0, 0, out, out);
+      return canvas.toDataURL("image/jpeg", 0.92);
     },
-    [videoRef],
+    [videoRef, mirrored],
   );
+
+  const pickAgain = useCallback(() => {
+    timeouts.current.forEach(clearTimeout);
+    timeouts.current = [];
+    lastHopRef.current = null;
+    setWinnerCrop(null);
+    setHighlightId(null);
+    setPhase("live");
+  }, []);
 
   const startPick = useCallback(() => {
     if (facesRef.current.length === 0) return;
 
     // Keep the camera AND the overlay live through the whole spin. The sequence
-    // only defines the hop count + deceleration; the actual highlight is an
-    // index into the live faces at the moment each step fires, wrapped to the
-    // current count so it stays valid even as people enter/leave the frame.
+    // only defines the hop count + deceleration; each hop lands on a face that
+    // is in view at the moment it fires, so it stays valid as people move.
     setPhase("spinning");
+    setShowCameras(false);
     sound.unlock(); // inside the click, so the browser lets audio start
 
     const sequence = buildRouletteSequence(facesRef.current.length);
@@ -116,37 +140,48 @@ export default function FacePicker({ onClose }: FacePickerProps) {
       elapsed += step.delayMs;
       const t = setTimeout(() => {
         const live = facesRef.current;
-        if (live.length === 0) return;
-        const idx = step.index % live.length;
-        setHighlightIndex(idx);
-        if (i < sequence.length - 1) {
+        const isLast = i === sequence.length - 1;
+        const face =
+          live.length > 0
+            ? live[step.index % live.length]
+            : isLast
+              ? lastHopRef.current
+              : null;
+        if (!face) {
+          // Nobody in view. Mid-spin just skip the hop; if the spin ends with
+          // no one to land on, go back to the live view rather than hang.
+          if (isLast) pickAgain();
+          return;
+        }
+        lastHopRef.current = face;
+        setHighlightId(face.id);
+        if (!isLast) {
           // Rising pitch as the roulette slows toward the pick.
           sound.tick(i / Math.max(1, sequence.length - 2));
-        } else {
-          // The pick has landed: crop the head of whoever is actually under
-          // the box right now, straight from the live frame — so the capture
-          // is aligned with the video instead of a stale start-of-spin box.
-          setWinnerCrop(captureHeadCrop(live[idx]));
-          setPhase("winner");
-          sound.reveal();
-          confetti({
-            particleCount: 160,
-            spread: 80,
-            origin: { y: 0.5 },
-          });
+          return;
         }
+        // The pick has landed: snapshot whoever is under the frame right now,
+        // straight from the live video.
+        setWinnerCrop(captureFace(face));
+        setPhase("winner");
+        sound.reveal();
+        confetti({ particleCount: 160, spread: 80, origin: { y: 0.5 } });
       }, elapsed);
       timeouts.current.push(t);
     });
-  }, [sound, captureHeadCrop]);
+  }, [sound, captureFace, pickAgain]);
 
-  const pickAgain = useCallback(() => {
-    timeouts.current.forEach(clearTimeout);
-    timeouts.current = [];
-    setWinnerCrop(null);
-    setHighlightIndex(null);
-    setPhase("live");
-  }, []);
+  const currentDeviceId = selectedDeviceId ?? activeDeviceId;
+  const onCameraButton = useCallback(() => {
+    // Two cameras (a phone or tablet's front + back): just flip. More than
+    // that: let the teacher choose from the list.
+    if (devices.length === 2) {
+      const other = devices.find((d) => d.deviceId !== currentDeviceId);
+      if (other) selectDevice(other.deviceId);
+      return;
+    }
+    setShowCameras((v) => !v);
+  }, [devices, currentDeviceId, selectDevice]);
 
   if (isError) {
     const title =
@@ -156,15 +191,16 @@ export default function FacePicker({ onClose }: FacePickerProps) {
           ? FacePickerLanguage.noCamera(lang)
           : FacePickerLanguage.loadError(lang);
     return (
-      <Shell onClose={handleClose}>
-        <div className="flex h-full w-full flex-col items-center justify-center gap-4 text-center font-Anuphan">
-          <h2 className="text-2xl font-semibold text-error-color">{title}</h2>
-          <p className="max-w-md text-icon-color">
+      <Shell onClose={handleClose} closeLabel={FacePickerLanguage.close(lang)}>
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <h2 className="text-2xl font-semibold text-white">{title}</h2>
+          <p className="max-w-md text-white/70">
             {FacePickerLanguage.enableCameraHint(lang)}
           </p>
           <button
+            type="button"
             onClick={retry}
-            className="rounded-2xl bg-primary-color px-6 py-2 font-semibold text-white"
+            className="h-12 rounded-full bg-primary-color px-8 font-semibold text-white transition hover:bg-primary-color-hover active:scale-95"
           >
             {FacePickerLanguage.retry(lang)}
           </button>
@@ -173,191 +209,243 @@ export default function FacePicker({ onClose }: FacePickerProps) {
     );
   }
 
+  // Fit the video inside the stage at exactly the camera's aspect ratio
+  // ("contain"), in real pixels: the picture is never cropped, so the overlay
+  // squares line up with the faces and stay square on screen.
   const aspect = videoSize ? videoSize.width / videoSize.height : 16 / 9;
+  const boxWidth = Math.floor(
+    Math.min(stageSize.width, stageSize.height * aspect),
+  );
+  const boxHeight = Math.floor(boxWidth / aspect);
+
+  const ready = status === "ready";
+  const scanning = ready && phase === "live" && faces.length === 0;
+  const pillText = !ready
+    ? FacePickerLanguage.starting(lang)
+    : phase === "spinning"
+      ? FacePickerLanguage.picking(lang)
+      : faces.length === 0
+        ? FacePickerLanguage.scanning(lang)
+        : FacePickerLanguage.facesFound(lang, faces.length);
+  const pillDot =
+    ready && faces.length > 0
+      ? "bg-success-color"
+      : "animate-pulse bg-warning-color";
 
   return (
-    <Shell onClose={handleClose}>
-      <div className="flex h-full w-full flex-col items-center justify-center gap-4 font-Anuphan">
+    <Shell
+      onClose={handleClose}
+      closeLabel={FacePickerLanguage.close(lang)}
+      header={
+        phase !== "winner" && (
+          <div
+            role="status"
+            className="flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur"
+          >
+            <span className={`h-2.5 w-2.5 rounded-full ${pillDot}`} />
+            {pillText}
+          </div>
+        )
+      }
+    >
+      <div
+        ref={stageRef}
+        className="relative flex min-h-0 w-full flex-1 items-center justify-center"
+      >
         <div
-          ref={containerRef}
-          className="relative overflow-hidden rounded-2xl bg-black"
-          style={{
-            aspectRatio: String(aspect),
-            // Keep the element exactly at the camera's aspect ratio so
-            // object-cover never crops and the overlay boxes stay aligned,
-            // while still fitting within 90vw x 70vh.
-            width: `min(90vw, ${(70 * aspect).toFixed(2)}vh)`,
-          }}
+          className="relative overflow-hidden rounded-3xl bg-black shadow-2xl"
+          style={{ width: boxWidth, height: boxHeight }}
         >
           <video
             ref={videoRef}
             playsInline
             muted
-            className="h-full w-full -scale-x-100 object-cover"
+            autoPlay
+            className={`h-full w-full object-cover ${
+              mirrored ? "-scale-x-100" : ""
+            }`}
           />
-          {containerSize.width > 0 && (
+          {!ready && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="h-10 w-10 animate-spin rounded-full border-4 border-white/20 border-t-white" />
+            </div>
+          )}
+          {boxWidth > 0 && (
             <FaceOverlay
               faces={faces}
-              renderWidth={containerSize.width}
-              renderHeight={containerSize.height}
-              mirrored
-              highlightIndex={highlightIndex}
+              renderWidth={boxWidth}
+              renderHeight={boxHeight}
+              mirrored={mirrored}
+              highlightId={highlightId}
+              focusing={phase !== "live"}
               isWinner={phase === "winner"}
             />
           )}
-          {phase === "winner" && !winnerCrop && (
-            <div className="absolute left-0 right-0 top-4 z-30 text-center text-3xl font-bold text-white [text-shadow:-1px_-1px_0_#000,1px_-1px_0_#000,-1px_1px_0_#000,1px_1px_0_#000]">
+
+        </div>
+
+      {/* Winner reveal: the square snapshot grows into the middle of the
+          stage, over the dimmed live view. It uses the whole stage rather
+          than the video box so it stays large on a portrait iPad, where a
+          landscape camera picture is only a short strip. */}
+        {phase === "winner" && (
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 rounded-3xl bg-icon-color/80 backdrop-blur-sm">
+            {winnerCrop && (
+              <motion.img
+                key={winnerCrop}
+                src={winnerCrop}
+                alt=""
+                initial={{ scale: 0.12, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+                className="aspect-square rounded-[2rem] border-4 border-success-color object-cover shadow-2xl"
+                style={{
+                  width: Math.min(stageSize.width * 0.7, stageSize.height * 0.68),
+                }}
+              />
+            )}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: winnerCrop ? 0.7 : 0, duration: 0.5 }}
+              className="rounded-full bg-success-color px-6 py-2 text-2xl font-bold text-white shadow-lg sm:text-3xl"
+            >
               {FacePickerLanguage.winner(lang)}
-            </div>
-          )}
-        </div>
-
-        <p className="text-xs text-icon-color/70">
-          {FacePickerLanguage.privacy(lang)}
-        </p>
-
-        <div className="relative z-40 flex items-center gap-3">
-          {phase === "live" && (
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowSettings((v) => !v)}
-                aria-label={FacePickerLanguage.cameraSettings(lang)}
-                title={FacePickerLanguage.cameraSettings(lang)}
-                className={`flex h-12 w-12 items-center justify-center rounded-full border border-gray-300 text-xl transition ${
-                  showSettings
-                    ? "bg-primary-color text-white"
-                    : "bg-white text-icon-color hover:bg-gray-100"
-                }`}
-              >
-                <IoSettingsOutline />
-              </button>
-
-              {showSettings && (
-                <>
-                  {/* Click-away backdrop. */}
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setShowSettings(false)}
-                  />
-                  <div className="absolute bottom-full left-1/2 z-50 mb-3 w-72 max-w-[80vw] -translate-x-1/2 rounded-2xl border border-gray-200 bg-white p-2 shadow-xl">
-                    <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-icon-color/60">
-                      {FacePickerLanguage.chooseCamera(lang)}
-                    </p>
-                    <div className="flex flex-col gap-1">
-                      {devices.map((d) => {
-                        const isActive =
-                          (selectedDeviceId ?? activeDeviceId) === d.deviceId;
-                        return (
-                          <button
-                            key={d.deviceId}
-                            type="button"
-                            onClick={() => {
-                              if (!isActive) selectDevice(d.deviceId);
-                              setShowSettings(false);
-                            }}
-                            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
-                              isActive
-                                ? "bg-primary-color/10 font-semibold text-primary-color"
-                                : "text-icon-color hover:bg-gray-100"
-                            }`}
-                          >
-                            <span className="flex w-4 shrink-0 justify-center">
-                              {isActive && <IoCheckmark />}
-                            </span>
-                            <span className="truncate">{d.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          <SoundMenu
-            sound={sound.sound}
-            onChange={sound.setSound}
-            lang={lang}
-            placement="up"
-            disabled={phase === "spinning"}
-            buttonClassName="h-12 w-12 border-gray-300 bg-white text-xl text-icon-color hover:bg-gray-100"
-          />
-
-          {phase === "winner" ? (
-            <button
-              onClick={pickAgain}
-              className="w-48 rounded-full bg-primary-color px-4 py-3 text-lg font-semibold text-white transition hover:scale-105 active:scale-95"
-            >
-              {FacePickerLanguage.pickAgain(lang)}
-            </button>
-          ) : (
-            <button
-              onClick={startPick}
-              disabled={
-                phase === "spinning" || faces.length === 0 || status !== "ready"
-              }
-              className="w-48 rounded-full bg-primary-color px-4 py-3 text-lg font-semibold text-white transition hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {FacePickerLanguage.pick(lang)}
-            </button>
-          )}
-        </div>
-
-        {phase === "live" && faces.length === 0 && status === "ready" && (
-          <p className="text-sm text-icon-color/70">
-            {FacePickerLanguage.noFaces(lang)}
-          </p>
+            </motion.div>
+          </div>
         )}
       </div>
 
-      {/* Winner reveal: the cropped head grows up into the centre of the
-          screen. pointer-events-none so the Pick again button (z-40) stays
-          clickable underneath. */}
-      {phase === "winner" && winnerCrop && (
-        <div className="pointer-events-none fixed inset-0 z-30 flex flex-col items-center justify-center gap-5">
-          <motion.img
-            key={winnerCrop}
-            src={winnerCrop}
-            alt=""
-            initial={{ scale: 0.12, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-3xl border-4 border-success-color object-cover shadow-2xl"
-            style={{ width: "min(70vw, 44vh)", height: "auto" }}
-          />
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7, duration: 0.5 }}
-            className="text-4xl font-bold text-success-color [text-shadow:-1px_-1px_0_#000,1px_-1px_0_#000,-1px_1px_0_#000,1px_1px_0_#000]"
+      <p className="px-4 text-center text-xs text-white/60 sm:text-sm">
+        {scanning
+          ? FacePickerLanguage.noFaces(lang)
+          : FacePickerLanguage.privacy(lang)}
+      </p>
+
+      <div className="relative z-40 flex items-center justify-center gap-3">
+        {devices.length > 1 ? (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={onCameraButton}
+              disabled={phase !== "live"}
+              aria-label={FacePickerLanguage.switchCamera(lang)}
+              title={FacePickerLanguage.switchCamera(lang)}
+              className={`${GLASS_BUTTON} disabled:opacity-50`}
+            >
+              <IoCameraReverseOutline />
+            </button>
+
+            {showCameras && (
+              <>
+                {/* Click-away backdrop. */}
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setShowCameras(false)}
+                />
+                <div className="absolute bottom-full left-0 z-50 mb-3 w-72 max-w-[80vw] rounded-2xl border border-gray-200 bg-white p-2 shadow-xl">
+                  <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-icon-color/60">
+                    {FacePickerLanguage.chooseCamera(lang)}
+                  </p>
+                  <div className="flex flex-col gap-1">
+                    {devices.map((d) => {
+                      const isActive = currentDeviceId === d.deviceId;
+                      return (
+                        <button
+                          key={d.deviceId}
+                          type="button"
+                          onClick={() => {
+                            if (!isActive) selectDevice(d.deviceId);
+                            setShowCameras(false);
+                          }}
+                          className={`flex min-h-[44px] items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
+                            isActive
+                              ? "bg-primary-color/10 font-semibold text-primary-color"
+                              : "text-icon-color hover:bg-gray-100"
+                          }`}
+                        >
+                          <span className="flex w-4 shrink-0 justify-center">
+                            {isActive && <IoCheckmark />}
+                          </span>
+                          <span className="truncate">{d.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          // Keeps the Pick button centred when there is only one camera.
+          <span className="h-12 w-12" aria-hidden />
+        )}
+
+        {phase === "winner" ? (
+          <button
+            type="button"
+            onClick={pickAgain}
+            className="h-14 w-52 rounded-full bg-primary-color px-4 text-lg font-semibold text-white shadow-lg transition hover:bg-primary-color-hover active:scale-95"
           >
-            {FacePickerLanguage.winner(lang)}
-          </motion.div>
-        </div>
-      )}
+            {FacePickerLanguage.pickAgain(lang)}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={startPick}
+            disabled={phase === "spinning" || faces.length === 0 || !ready}
+            className="h-14 w-52 rounded-full bg-primary-color px-4 text-lg font-semibold text-white shadow-lg transition hover:bg-primary-color-hover active:scale-95 disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/50 disabled:shadow-none"
+          >
+            {FacePickerLanguage.pick(lang)}
+          </button>
+        )}
+
+        <SoundMenu
+          sound={sound.sound}
+          onChange={sound.setSound}
+          lang={lang}
+          placement="up"
+          disabled={phase === "spinning"}
+          buttonClassName="h-12 w-12 border-white/20 bg-white/10 text-xl text-white backdrop-blur hover:bg-white/20"
+        />
+      </div>
     </Shell>
   );
 }
 
+/**
+ * Full-screen camera backdrop: a slim top bar (status in the middle, close on
+ * the right), then whatever the picker puts below it. Sized with dynamic
+ * viewport units and safe-area padding so nothing hides behind Safari's
+ * toolbar or an iPad's home indicator.
+ */
 function Shell({
   children,
+  header,
   onClose,
+  closeLabel,
 }: {
   children: React.ReactNode;
+  header?: React.ReactNode;
   onClose: () => void;
+  closeLabel: string;
 }) {
   return (
-    <div className="relative flex h-screen w-screen flex-col items-center justify-center bg-background-color p-5">
-      <button
-        type="button"
-        onClick={onClose}
-        data-guide="footer-group-tools"
-        className="fixed right-3 top-3 z-40 flex h-8 w-8 items-center justify-center rounded border-2 border-black bg-white text-lg font-semibold hover:bg-gray-300/50"
-      >
-        <IoMdClose />
-      </button>
+    <div className="flex h-screen w-screen touch-manipulation select-none flex-col gap-3 bg-icon-color px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] font-Anuphan supports-[height:100dvh]:h-[100dvh] sm:px-5">
+      <div className="grid h-12 shrink-0 grid-cols-[3rem_1fr_3rem] items-center">
+        <span aria-hidden />
+        <div className="flex justify-center">{header}</div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={closeLabel}
+          title={closeLabel}
+          data-guide="footer-group-tools"
+          className={GLASS_BUTTON}
+        >
+          <IoMdClose />
+        </button>
+      </div>
       {children}
     </div>
   );

@@ -1,54 +1,82 @@
 import React from "react";
 import type { FaceBox } from "../../../hook/useFaceDetector";
-import { headRegion, toPixelBox } from "./overlayMath";
+import { toPixelBox } from "./overlayMath";
 
 type FaceOverlayProps = {
   faces: FaceBox[];
   renderWidth: number;
   renderHeight: number;
   mirrored: boolean;
-  highlightIndex: number | null;
+  /** Id of the face the roulette is on right now, if any. */
+  highlightId: number | null;
+  /** A pick is running or has landed: fade every face but the highlighted one. */
+  focusing: boolean;
   isWinner: boolean;
 };
 
+const CORNERS = [
+  "left-0 top-0 rounded-tl-[28%] border-l-[3px] border-t-[3px]",
+  "right-0 top-0 rounded-tr-[28%] border-r-[3px] border-t-[3px]",
+  "bottom-0 left-0 rounded-bl-[28%] border-b-[3px] border-l-[3px]",
+  "bottom-0 right-0 rounded-br-[28%] border-b-[3px] border-r-[3px]",
+];
+
+/**
+ * One square viewfinder frame per confirmed face. Each box is the detector's
+ * head square — a true square holding the whole head — so what is framed here
+ * is exactly what the winner snapshot will contain.
+ */
 export default function FaceOverlay({
   faces,
   renderWidth,
   renderHeight,
   mirrored,
-  highlightIndex,
+  highlightId,
+  focusing,
   isWinner,
 }: FaceOverlayProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
-      {faces.map((face, i) => {
-        // Highlight the head, not the whole body, so the scan reads as a
-        // student picker rather than a body-box tracker.
-        const px = toPixelBox(
-          headRegion(face),
-          renderWidth,
-          renderHeight,
-          mirrored,
-        );
-        const highlighted = i === highlightIndex;
-        const border = highlighted
+      {faces.map((face) => {
+        const px = toPixelBox(face, renderWidth, renderHeight, mirrored);
+        const highlighted = face.id === highlightId;
+        const tone = highlighted
           ? isWinner
             ? "border-success-color"
-            : "border-primary-color"
-          : "border-white/70";
+            : "border-warning-color"
+          : "border-white";
         return (
           <div
-            key={i}
-            className={`absolute rounded-xl border-4 transition-all duration-75 ${border} ${
-              highlighted ? "shadow-[0_0_24px_rgba(0,0,0,0.5)]" : ""
-            } ${highlighted && isWinner ? "scale-105" : ""}`}
+            key={face.id}
+            className={`absolute transition-[opacity,transform] duration-150 ${
+              highlighted
+                ? "scale-110 opacity-100"
+                : focusing
+                  ? "opacity-30"
+                  : "opacity-90"
+            }`}
             style={{
               left: px.left,
               top: px.top,
               width: px.width,
               height: px.height,
             }}
-          />
+          >
+            {highlighted && (
+              <div
+                className={`absolute inset-0 rounded-[18%] border-[3px] ${tone} ${
+                  isWinner ? "bg-success-color/15" : "bg-warning-color/15"
+                } shadow-[0_0_28px_rgba(0,0,0,0.55)]`}
+              />
+            )}
+            {!highlighted &&
+              CORNERS.map((corner) => (
+                <span
+                  key={corner}
+                  className={`absolute h-[30%] w-[30%] ${tone} ${corner} drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]`}
+                />
+              ))}
+          </div>
         );
       })}
     </div>

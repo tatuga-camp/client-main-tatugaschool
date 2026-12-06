@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ObjectDetector as MpObjectDetector } from "@mediapipe/tasks-vision";
+import {
+  createFacePipeline,
+  detectFaces,
+  type FacePipeline,
+} from "../components/subject/face-picker/detectFaces";
+import { faceSquare } from "../components/subject/face-picker/faceGeometry";
+import {
+  createFaceTracker,
+  type TrackedFace,
+} from "../components/subject/face-picker/faceTracker";
 
-// A normalized (0..1) detection box. These are now whole-person boxes from the
-// COCO "person" class, not faces — see MODEL_PATH below — but everything
-// downstream treats them as generic boxes, so the name is kept for stability.
-export type FaceBox = { x: number; y: number; width: number; height: number };
+/**
+ * A confirmed face: a normalized (0..1) box that is a true square in pixels
+ * and holds the whole head, plus an id that stays the same while that face
+ * remains in view.
+ */
+export type FaceBox = TrackedFace;
 export type FaceDetectorStatus =
   | "loading"
   | "ready"
@@ -17,6 +28,8 @@ export type UseFaceDetector = {
   status: FaceDetectorStatus;
   faces: FaceBox[];
   videoSize: { width: number; height: number } | null;
+  /** True for a selfie/webcam view (shown mirrored); false for a rear camera. */
+  mirrored: boolean;
   devices: CameraDevice[];
   selectedDeviceId: string | null;
   /** The deviceId actually in use (from the live track) — set even before the
@@ -27,11 +40,41 @@ export type UseFaceDetector = {
 };
 
 const WASM_PATH = "/assets/mediapipe/wasm";
-// Person detection (COCO "person" class) instead of face detection, so students
-// far from the camera — or turned away — are still picked up. Distance is a
-// model-capability issue: the short-range face model only sees faces within
-// ~2m, whereas this detects the whole human shape across the room.
-const MODEL_PATH = "/assets/mediapipe/models/efficientdet_lite0.tflite";
+// BlazeFace: a real face model, so a box only ever appears on a face — never
+// on a body, a bag or a poster. On its own it only sees faces within ~2m;
+// detectFaces() gets its range across a classroom by showing it the frame in
+// zoomed-in tiles.
+const FACE_MODEL = "/assets/mediapipe/models/blaze_face_short_range.tflite";
+
+/** Longest side of the frame we analyse; enough for back-row faces at 1080p. */
+const MAX_FRAME_SIDE = 1920;
+
+export async function createPipeline(): Promise<FacePipeline> {
+  const { FilesetResolver, FaceDetector } = await import(
+    "@mediapipe/tasks-vision"
+  );
+  const vision = await FilesetResolver.forVisionTasks(WASM_PATH);
+  const build = (delegate: "GPU" | "CPU") =>
+    FaceDetector.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: FACE_MODEL, delegate },
+      runningMode: "IMAGE",
+      // The strict cut-off lives in acceptFace(); this only trims noise.
+      minDetectionConfidence: 0.5,
+      minSuppressionThreshold: 0.3,
+    });
+  let faces;
+  try {
+    faces = await build("GPU");
+  } catch {
+    // Older iPads / browsers without a usable WebGL2 context.
+    faces = await build("CPU");
+  }
+  return createFacePipeline(faces);
+}
+
+function closePipeline(pipeline: FacePipeline | null) {
+  pipeline?.faces.close();
+}
 
 export function useFaceDetector(
   opts: { enabled?: boolean } = {},
@@ -39,7 +82,7 @@ export function useFaceDetector(
   const enabled = opts.enabled ?? true;
 
   const videoRef = useRef<HTMLVideoElement>(null);
-  const detectorRef = useRef<MpObjectDetector | null>(null);
+  const pipelineRef = useRef<FacePipeline | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -47,6 +90,7 @@ export function useFaceDetector(
   const [faces, setFaces] = useState<FaceBox[]>([]);
   const [videoSize, setVideoSize] =
     useState<{ width: number; height: number } | null>(null);
+  const [mirrored, setMirrored] = useState(true);
   const [devices, setDevices] = useState<CameraDevice[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
   const [activeDeviceId, setActiveDeviceId] = useState<string | null>(null);
@@ -76,34 +120,27 @@ export function useFaceDetector(
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
+    let removeResizeListener: (() => void) | null = null;
 
     const run = async () => {
       try {
         setStatus("loading");
+        setFaces([]);
 
-        const { FilesetResolver, ObjectDetector } = await import(
-          "@mediapipe/tasks-vision"
-        );
-        const vision = await FilesetResolver.forVisionTasks(WASM_PATH);
-        const detector = await ObjectDetector.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: MODEL_PATH, delegate: "GPU" },
-          runningMode: "VIDEO",
-          // Only the "person" class, and a lenient threshold — we just need
-          // "there's a human here", not a confident, well-framed face.
-          categoryAllowlist: ["person"],
-          scoreThreshold: 0.3,
-          maxResults: 50,
-        });
+        const pipeline = await createPipeline();
         if (cancelled) {
-          detector.close();
+          closePipeline(pipeline);
           return;
         }
-        detectorRef.current = detector;
+        pipelineRef.current = pipeline;
 
+        // Ask for a sharp picture: back-row faces are only a few dozen pixels
+        // wide, and every extra pixel helps the face model be sure.
+        const quality = { width: { ideal: 1920 }, height: { ideal: 1080 } };
         const constraints: MediaStreamConstraints = {
           video: selectedDeviceId
-            ? { deviceId: { exact: selectedDeviceId } }
-            : { facingMode: "user" },
+            ? { deviceId: { exact: selectedDeviceId }, ...quality }
+            : { facingMode: "user", ...quality },
           audio: false,
         };
         const stream =
@@ -120,15 +157,28 @@ export function useFaceDetector(
         await video.play();
         if (cancelled) return;
 
-        setVideoSize({
-          width: video.videoWidth,
-          height: video.videoHeight,
-        });
+        // The picture's shape changes when an iPad is rotated; keep the stage
+        // (and so the overlay) matched to it.
+        const syncSize = () => {
+          if (video.videoWidth > 0 && video.videoHeight > 0) {
+            setVideoSize({
+              width: video.videoWidth,
+              height: video.videoHeight,
+            });
+          }
+        };
+        syncSize();
+        video.addEventListener("resize", syncSize);
+        removeResizeListener = () =>
+          video.removeEventListener("resize", syncSize);
 
         // Record which camera the browser actually opened so the settings UI
         // can mark the active one even when the user hasn't picked manually.
-        const activeId = stream.getVideoTracks()[0]?.getSettings().deviceId;
-        if (activeId) setActiveDeviceId(activeId);
+        const settings = stream.getVideoTracks()[0]?.getSettings();
+        if (settings?.deviceId) setActiveDeviceId(settings.deviceId);
+        // A rear camera shows the room as it is; only selfie views (and
+        // webcams, which report no facing mode) are mirrored.
+        setMirrored(settings?.facingMode !== "environment");
 
         const allDevices = await navigator.mediaDevices.enumerateDevices();
         if (cancelled) return;
@@ -143,27 +193,39 @@ export function useFaceDetector(
 
         setStatus("ready");
 
+        const frame = document.createElement("canvas");
+        const frameCtx = frame.getContext("2d");
+        const tracker = createFaceTracker();
+        let lastVideoTime = -1;
+
         const loop = () => {
-          const v = videoRef.current;
-          const det = detectorRef.current;
-          if (!v || !det || v.readyState < 2) {
-            rafRef.current = requestAnimationFrame(loop);
-            return;
-          }
-          const vw = v.videoWidth || 1;
-          const vh = v.videoHeight || 1;
-          const result = det.detectForVideo(v, performance.now());
-          const next: FaceBox[] = result.detections.map((d) => {
-            const b = d.boundingBox!;
-            return {
-              x: b.originX / vw,
-              y: b.originY / vh,
-              width: b.width / vw,
-              height: b.height / vh,
-            };
-          });
-          setFaces(next);
           rafRef.current = requestAnimationFrame(loop);
+          const v = videoRef.current;
+          const active = pipelineRef.current;
+          if (!v || !active || !frameCtx || v.readyState < 2) return;
+          // The screen refreshes faster than the camera delivers frames.
+          if (v.currentTime === lastVideoTime) return;
+          lastVideoTime = v.currentTime;
+
+          const vw = v.videoWidth;
+          const vh = v.videoHeight;
+          if (vw === 0 || vh === 0) return;
+          const scale = Math.min(1, MAX_FRAME_SIDE / Math.max(vw, vh));
+          const fw = Math.round(vw * scale);
+          const fh = Math.round(vh * scale);
+          if (frame.width !== fw || frame.height !== fh) {
+            frame.width = fw;
+            frame.height = fh;
+            tracker.reset();
+          }
+          // One snapshot per frame, so every zoomed region looks at exactly
+          // the same instant.
+          frameCtx.drawImage(v, 0, 0, fw, fh);
+
+          const squares = detectFaces(active, frame, tracker.all()).map((f) =>
+            faceSquare(f.box, fw, fh),
+          );
+          setFaces(tracker.update(squares, performance.now()));
         };
         rafRef.current = requestAnimationFrame(loop);
       } catch (err) {
@@ -190,11 +252,10 @@ export function useFaceDetector(
 
     return () => {
       cancelled = true;
+      removeResizeListener?.();
       stopCamera();
-      if (detectorRef.current) {
-        detectorRef.current.close();
-        detectorRef.current = null;
-      }
+      closePipeline(pipelineRef.current);
+      pipelineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, selectedDeviceId, restartKey, stopCamera]);
@@ -204,6 +265,7 @@ export function useFaceDetector(
     status,
     faces,
     videoSize,
+    mirrored,
     devices,
     selectedDeviceId,
     activeDeviceId,
