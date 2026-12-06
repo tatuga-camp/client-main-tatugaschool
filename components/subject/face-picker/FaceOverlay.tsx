@@ -9,9 +9,10 @@ type FaceOverlayProps = {
   mirrored: boolean;
   /** Id of the face the roulette is on right now, if any. */
   highlightId: number | null;
-  /** A pick is running or has landed: fade every face but the highlighted one. */
+  /** Faces already picked in this draw: they stay framed in green. */
+  pickedIds: number[];
+  /** A draw is running: fade every face that is neither picked nor current. */
   focusing: boolean;
-  isWinner: boolean;
 };
 
 const CORNERS = [
@@ -32,14 +33,15 @@ export default function FaceOverlay({
   renderHeight,
   mirrored,
   highlightId,
+  pickedIds,
   focusing,
-  isWinner,
 }: FaceOverlayProps) {
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
       {faces.map((face) => {
         const px = toPixelBox(face, renderWidth, renderHeight, mirrored);
-        const highlighted = face.id === highlightId;
+        const isWinner = pickedIds.includes(face.id);
+        const highlighted = isWinner || face.id === highlightId;
         const tone = highlighted
           ? isWinner
             ? "border-success-color"

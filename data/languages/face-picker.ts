@@ -171,6 +171,36 @@ export const FacePickerLanguage = {
         return "Picking…";
     }
   },
+  howMany: (language: Language) => {
+    switch (language) {
+      case "en":
+        return "How many?";
+      case "th":
+        return "สุ่มกี่คน?";
+      default:
+        return "How many?";
+    }
+  },
+  fewer: (language: Language) => {
+    switch (language) {
+      case "en":
+        return "Pick fewer";
+      case "th":
+        return "ลดจำนวน";
+      default:
+        return "Pick fewer";
+    }
+  },
+  more: (language: Language) => {
+    switch (language) {
+      case "en":
+        return "Pick more";
+      case "th":
+        return "เพิ่มจำนวน";
+      default:
+        return "Pick more";
+    }
+  },
   close: (language: Language) => {
     switch (language) {
       case "en":

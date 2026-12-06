@@ -2,12 +2,18 @@ import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IoMdClose } from "react-icons/io";
-import { IoCameraReverseOutline, IoCheckmark } from "react-icons/io5";
+import {
+  IoAdd,
+  IoCameraReverseOutline,
+  IoCheckmark,
+  IoRemove,
+} from "react-icons/io5";
 import { useMeasure } from "react-use";
 import { FacePickerLanguage } from "../../data/languages";
 import { useFaceDetector, type FaceBox } from "../../hook/useFaceDetector";
 import { useGetLanguage } from "../../react-query";
 import FaceOverlay from "./face-picker/FaceOverlay";
+import { iou } from "./face-picker/faceGeometry";
 import { buildRouletteSequence } from "./face-picker/roulette";
 import SoundMenu from "./picker-sound/SoundMenu";
 import { usePickerSound } from "./picker-sound/usePickerSound";
@@ -23,6 +29,22 @@ const GLASS_BUTTON =
 /** The winner snapshot is drawn at least this large so a far-away face still
  *  fills the reveal card smoothly instead of as a few blocky pixels. */
 const MIN_SNAPSHOT_PX = 512;
+
+/** Most students one draw can pick — as many as still read well side by side. */
+const MAX_PICKS = 6;
+const WINNER_GAP = 12;
+
+type Picked = { face: FaceBox; crop: string | null };
+
+/**
+ * Has this face already been picked in the current draw? Matching on the
+ * tracker id alone isn't enough: a student who looks away for a moment comes
+ * back with a new id, so also treat a face sitting where a picked one was as
+ * the same person.
+ */
+function alreadyPicked(face: FaceBox, picked: Picked[]): boolean {
+  return picked.some((p) => p.face.id === face.id || iou(p.face, face) > 0.3);
+}
 
 export default function FacePicker({ onClose }: FacePickerProps) {
   const language = useGetLanguage();
@@ -42,7 +64,9 @@ export default function FacePicker({ onClose }: FacePickerProps) {
 
   const [stageRef, stageSize] = useMeasure<HTMLDivElement>();
   const [phase, setPhase] = useState<Phase>("live");
-  const [winnerCrop, setWinnerCrop] = useState<string | null>(null);
+  const [pickCount, setPickCount] = useState(1);
+  const [winners, setWinners] = useState<Picked[]>([]);
+  const [pickedIds, setPickedIds] = useState<number[]>([]);
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [showCameras, setShowCameras] = useState(false);
   const timeouts = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -119,7 +143,8 @@ export default function FacePicker({ onClose }: FacePickerProps) {
     timeouts.current.forEach(clearTimeout);
     timeouts.current = [];
     lastHopRef.current = null;
-    setWinnerCrop(null);
+    setWinners([]);
+    setPickedIds([]);
     setHighlightId(null);
     setPhase("live");
   }, []);
@@ -127,49 +152,88 @@ export default function FacePicker({ onClose }: FacePickerProps) {
   const startPick = useCallback(() => {
     if (facesRef.current.length === 0) return;
 
-    // Keep the camera AND the overlay live through the whole spin. The sequence
+    // Keep the camera AND the overlay live through the whole draw. A sequence
     // only defines the hop count + deceleration; each hop lands on a face that
     // is in view at the moment it fires, so it stays valid as people move.
     setPhase("spinning");
     setShowCameras(false);
     sound.unlock(); // inside the click, so the browser lets audio start
 
-    const sequence = buildRouletteSequence(facesRef.current.length);
-    let elapsed = 0;
-    sequence.forEach((step, i) => {
-      elapsed += step.delayMs;
-      const t = setTimeout(() => {
-        const live = facesRef.current;
-        const isLast = i === sequence.length - 1;
-        const face =
-          live.length > 0
-            ? live[step.index % live.length]
-            : isLast
-              ? lastHopRef.current
-              : null;
-        if (!face) {
-          // Nobody in view. Mid-spin just skip the hop; if the spin ends with
-          // no one to land on, go back to the live view rather than hang.
-          if (isLast) pickAgain();
-          return;
-        }
-        lastHopRef.current = face;
-        setHighlightId(face.id);
-        if (!isLast) {
-          // Rising pitch as the roulette slows toward the pick.
-          sound.tick(i / Math.max(1, sequence.length - 2));
-          return;
-        }
-        // The pick has landed: snapshot whoever is under the frame right now,
-        // straight from the live video.
-        setWinnerCrop(captureFace(face));
-        setPhase("winner");
-        sound.reveal();
-        confetti({ particleCount: 160, spread: 80, origin: { y: 0.5 } });
-      }, elapsed);
-      timeouts.current.push(t);
-    });
-  }, [sound, captureFace, pickAgain]);
+    const total = Math.min(pickCount, facesRef.current.length);
+    const picked: Picked[] = [];
+
+    const finish = () => {
+      if (picked.length === 0) {
+        // Everyone left the frame before anyone was picked.
+        pickAgain();
+        return;
+      }
+      setWinners([...picked]);
+      setPhase("winner");
+      sound.reveal();
+      confetti({ particleCount: 160, spread: 80, origin: { y: 0.5 } });
+    };
+
+    // One roulette round per student to pick. Students already picked stay
+    // framed in green and are left out of the following rounds.
+    const runRound = () => {
+      const pool = () =>
+        facesRef.current.filter((f) => !alreadyPicked(f, picked));
+      const candidates = pool();
+      if (candidates.length === 0) {
+        finish();
+        return;
+      }
+      lastHopRef.current = null;
+      // A single pick gets the full dramatic spin; with several, every round
+      // after the first is shorter so the whole draw doesn't drag.
+      const sequence = buildRouletteSequence(
+        candidates.length,
+        picked.length === 0
+          ? undefined
+          : { minHops: 8, extraHopsRange: 5, endDelayMs: 320 },
+      );
+      let elapsed = 0;
+      sequence.forEach((step, i) => {
+        elapsed += step.delayMs;
+        const t = setTimeout(() => {
+          const live = pool();
+          const isLast = i === sequence.length - 1;
+          const face =
+            live.length > 0
+              ? live[step.index % live.length]
+              : isLast
+                ? lastHopRef.current
+                : null;
+          if (!face) {
+            // Nobody left in view. Mid-spin just skip the hop; if the round
+            // ends with no one to land on, show whoever was picked so far.
+            if (isLast) finish();
+            return;
+          }
+          lastHopRef.current = face;
+          setHighlightId(face.id);
+          if (!isLast) {
+            // Rising pitch as the roulette slows toward the pick.
+            sound.tick(i / Math.max(1, sequence.length - 2));
+            return;
+          }
+          // The pick has landed: snapshot whoever is under the frame right
+          // now, straight from the live video.
+          picked.push({ face, crop: captureFace(face) });
+          setPickedIds(picked.map((p) => p.face.id));
+          if (picked.length >= total) {
+            finish();
+            return;
+          }
+          sound.tick(1);
+          timeouts.current.push(setTimeout(runRound, 600));
+        }, elapsed);
+        timeouts.current.push(t);
+      });
+    };
+    runRound();
+  }, [sound, captureFace, pickAgain, pickCount]);
 
   const currentDeviceId = selectedDeviceId ?? activeDeviceId;
   const onCameraButton = useCallback(() => {
@@ -217,6 +281,25 @@ export default function FacePicker({ onClose }: FacePickerProps) {
     Math.min(stageSize.width, stageSize.height * aspect),
   );
   const boxHeight = Math.floor(boxWidth / aspect);
+
+  // Winner photos: one big square, or a tidy grid when several were picked.
+  const winnerPhotos = winners.flatMap((w) => (w.crop ? [w.crop] : []));
+  // 1–3 in a row, 4 as a 2×2, 5–6 as rows of three.
+  const winnerCols =
+    winnerPhotos.length === 4
+      ? 2
+      : Math.min(3, Math.max(1, winnerPhotos.length));
+  const winnerRows = Math.ceil(winnerPhotos.length / winnerCols);
+  const winnerSize = Math.max(
+    0,
+    Math.floor(
+      Math.min(
+        (stageSize.width * 0.92 - WINNER_GAP * (winnerCols - 1)) / winnerCols,
+        (stageSize.height * 0.7 - WINNER_GAP * (winnerRows - 1)) / winnerRows,
+        stageSize.width * 0.7,
+      ),
+    ),
+  );
 
   const ready = status === "ready";
   const scanning = ready && phase === "live" && faces.length === 0;
@@ -277,37 +360,50 @@ export default function FacePicker({ onClose }: FacePickerProps) {
               renderHeight={boxHeight}
               mirrored={mirrored}
               highlightId={highlightId}
+              pickedIds={pickedIds}
               focusing={phase !== "live"}
-              isWinner={phase === "winner"}
             />
           )}
-
         </div>
 
-      {/* Winner reveal: the square snapshot grows into the middle of the
-          stage, over the dimmed live view. It uses the whole stage rather
-          than the video box so it stays large on a portrait iPad, where a
-          landscape camera picture is only a short strip. */}
+        {/* Winner reveal: the square snapshots grow into the middle of the
+            stage, over the dimmed live view. It uses the whole stage rather
+            than the video box so it stays large on a portrait iPad, where a
+            landscape camera picture is only a short strip. */}
         {phase === "winner" && (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 rounded-3xl bg-icon-color/80 backdrop-blur-sm">
-            {winnerCrop && (
-              <motion.img
-                key={winnerCrop}
-                src={winnerCrop}
-                alt=""
-                initial={{ scale: 0.12, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-                className="aspect-square rounded-[2rem] border-4 border-success-color object-cover shadow-2xl"
+            {winnerPhotos.length > 0 && (
+              <div
+                className="grid justify-center"
                 style={{
-                  width: Math.min(stageSize.width * 0.7, stageSize.height * 0.68),
+                  gridTemplateColumns: `repeat(${winnerCols}, ${winnerSize}px)`,
+                  gap: WINNER_GAP,
                 }}
-              />
+              >
+                {winnerPhotos.map((crop, i) => (
+                  <motion.img
+                    key={crop}
+                    src={crop}
+                    alt=""
+                    initial={{ scale: 0.12, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{
+                      delay: i * 0.12,
+                      duration: 1.1,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="aspect-square w-full rounded-[14%] border-4 border-success-color object-cover shadow-2xl"
+                  />
+                ))}
+              </div>
             )}
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: winnerCrop ? 0.7 : 0, duration: 0.5 }}
+              transition={{
+                delay: winnerPhotos.length > 0 ? 0.7 : 0,
+                duration: 0.5,
+              }}
               className="rounded-full bg-success-color px-6 py-2 text-2xl font-bold text-white shadow-lg sm:text-3xl"
             >
               {FacePickerLanguage.winner(lang)}
@@ -315,6 +411,43 @@ export default function FacePicker({ onClose }: FacePickerProps) {
           </div>
         )}
       </div>
+
+      {phase === "live" ? (
+        <div className="flex items-center justify-center gap-3">
+          <span className="text-sm font-semibold text-white/80">
+            {FacePickerLanguage.howMany(lang)}
+          </span>
+          <div className="flex items-center gap-1 rounded-full border border-white/20 bg-white/10 p-1 backdrop-blur">
+            <button
+              type="button"
+              onClick={() => setPickCount((n) => Math.max(1, n - 1))}
+              disabled={pickCount <= 1}
+              aria-label={FacePickerLanguage.fewer(lang)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-white transition hover:bg-white/15 active:scale-95 disabled:opacity-30"
+            >
+              <IoRemove />
+            </button>
+            <span
+              aria-live="polite"
+              className="w-8 text-center text-lg font-bold tabular-nums text-white"
+            >
+              {pickCount}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPickCount((n) => Math.min(MAX_PICKS, n + 1))}
+              disabled={pickCount >= MAX_PICKS}
+              aria-label={FacePickerLanguage.more(lang)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-white transition hover:bg-white/15 active:scale-95 disabled:opacity-30"
+            >
+              <IoAdd />
+            </button>
+          </div>
+        </div>
+      ) : (
+        // Holds the row's height so the stage doesn't jump during a draw.
+        <div className="h-12" aria-hidden />
+      )}
 
       <p className="px-4 text-center text-xs text-white/60 sm:text-sm">
         {scanning
