@@ -8,6 +8,7 @@ import {
   MAX_IDLE_PLAYING,
   createPlaySlots,
   mascotVideoFormat,
+  onMascotPlay,
   onMascotReact,
   pickIdleToPlay,
 } from "../../utils/mascot";
@@ -21,7 +22,10 @@ type PlayReason = MascotMood | "tap" | "idle";
 type Props = {
   clips: MascotClips;
   alt: string;
-  /** Matches `reactMascot(id, mood)` calls, e.g. the StudentOnSubject id. */
+  /**
+   * Matches `reactMascot(id, mood)` and `playMascot(id)` calls, e.g. the
+   * StudentOnSubject id.
+   */
   id: string;
   /**
    * Make the mascot a button that plays a happy clip when tapped or clicked
@@ -295,6 +299,14 @@ function MascotAvatar({
     () =>
       onMascotReact((studentId, mood) => {
         if (studentId === id) playRef.current(mood);
+      }),
+    [id],
+  );
+
+  useEffect(
+    () =>
+      onMascotPlay((studentId) => {
+        if (studentId === id) playRef.current("tap");
       }),
     [id],
   );
