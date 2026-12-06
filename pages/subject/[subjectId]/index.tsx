@@ -29,7 +29,7 @@ import QRCode from "../../../components/subject/QRCode";
 import QRCodeGenerator from "../../../components/subject/QRCodeGenerator";
 import Setting from "../../../components/subject/Setting";
 import SilderPicker from "../../../components/subject/SilderPicker";
-import StopWatch from "../../../components/subject/StopWatch";
+import { setStopwatchOpen } from "../../../hook/useStopwatch";
 import StudentCardPicker from "../../../components/subject/StudentCardPicker";
 import WheelPicker from "../../../components/subject/WheelPicker";
 import TreasurePicker from "../../../components/subject/TreasurePicker";
@@ -183,19 +183,18 @@ function Index({ subjectId }: Props) {
     if (resetLineConnect) setTriggerLineConnect(false);
   }, [resetLineConnect]);
 
-  const [triggerStopWatch, setTriggerStopWatch] = React.useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   useClickOutside(divRef, () => {
     setSelectStudent(null);
   });
 
+  // The timer window is drawn by StopWatchHost in _app, so it stays up on
+  // the subject's other pages. When another tool's popup takes the screen it
+  // is put away: the countdown carries on, and the window comes back when
+  // time is up.
   useEffect(() => {
-    if (selectFooter === "StopWatch") {
-      setTriggerStopWatch(true);
-    } else {
-      setTriggerStopWatch(false);
-    }
-  }, [selectFooter]);
+    if (selectFooter !== "EMTY") setStopwatchOpen(subjectId, false);
+  }, [selectFooter, subjectId]);
 
   const updateSubject = useMutation({
     mutationKey: ["update-subject"],
@@ -255,10 +254,6 @@ function Index({ subjectId }: Props) {
 
   const title = `Subject ${subject.data?.title ?? "Loading..."}`;
 
-  const handleCloseStopWatch = useCallback(() => {
-    setTriggerStopWatch(false);
-  }, []);
-
   useEffect(() => {
     if (studentOnSubjects.data) {
       const localStorageStudents = localStorageGetRemoveRandomStudents({
@@ -305,7 +300,6 @@ function Index({ subjectId }: Props) {
         <title>{title}</title>
       </Head>
       <Toast ref={toast} />
-      {triggerStopWatch && <StopWatch onClose={handleCloseStopWatch} />}
 
       {selectFooter === "AttendanceQRCode" && !archived && (
         <PopupLayout onClose={() => setSelectFooter("EMTY")}>

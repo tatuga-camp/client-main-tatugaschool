@@ -36,6 +36,7 @@ import { installDemoStorageShim } from "../demo/storageShim";
 import { peekDemoStore } from "../demo/store";
 import { installSwalDemoGuard } from "../demo/swalGuard";
 import DemoGuide from "../components/demo/DemoGuide";
+import StopWatchHost from "../components/subject/StopWatchHost";
 
 // Before React commits anything: keep browser translation from crashing
 // the app with NotFoundError on removeChild / insertBefore.
@@ -395,6 +396,8 @@ function MyApp({ Component, pageProps }: AppProps) {
           <ErrorBoundary>
             <Component {...pageProps} />
           </ErrorBoundary>
+          {/* The subject countdown timer, on every /subject/:id page. */}
+          <StopWatchHost />
           <RateLimitNotice />
           {/* Renders nothing unless this tab is in demo mode. */}
           <DemoGuide />

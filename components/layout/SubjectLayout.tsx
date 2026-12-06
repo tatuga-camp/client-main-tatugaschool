@@ -4,6 +4,11 @@ import React, { useEffect, useState } from "react";
 import { MdLock } from "react-icons/md";
 import { menuSubjectList } from "../../data";
 import { subjectIsLockedDataLanguage } from "../../data/languages/subscription";
+import {
+  isStopwatchOpen,
+  setStopwatchOpen,
+  useStopwatchOpen,
+} from "../../hook/useStopwatch";
 import { useGetLanguage, useGetSubject } from "../../react-query";
 import { isSubjectArchived } from "../../utils/subjectArchive";
 import Navbar from "../Navbar";
@@ -33,6 +38,8 @@ function SubjectLayout({
   const language = useGetLanguage();
   const archived = isSubjectArchived(subject.data);
   const [triggerShowLock, setTriggerShowLock] = useState(false);
+  // The timer window itself is drawn by StopWatchHost in _app.
+  const stopwatchOpen = useStopwatchOpen(subjectId);
   React.useLayoutEffect(() => {
     document.body.style.overflow = "auto";
   }, []);
@@ -123,6 +130,10 @@ function SubjectLayout({
           selectFooter={selectFooter}
           setSelectFooter={setSelectFooter}
           archived={archived}
+          stopwatchOpen={stopwatchOpen}
+          onToggleStopwatch={() =>
+            setStopwatchOpen(subjectId, !isStopwatchOpen(subjectId))
+          }
         />
       </div>
     </section>
