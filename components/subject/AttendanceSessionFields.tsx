@@ -1,4 +1,5 @@
 import React from "react";
+import { TbPlus } from "react-icons/tb";
 import { attendanceSessionDataLanguage } from "../../data/languages";
 import { AttendanceTable, Language } from "../../interfaces";
 import Switch from "../common/Switch";
@@ -88,7 +89,10 @@ export const TablePills: React.FC<{
   tables: AttendanceTable[];
   selectedId?: string;
   onSelect: (table: AttendanceTable) => void;
-}> = ({ tables, selectedId, onSelect }) => (
+  /** Shows a "new table" pill after the tables. */
+  onCreate?: () => void;
+  createLabel?: string;
+}> = ({ tables, selectedId, onSelect, onCreate, createLabel }) => (
   <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
     {tables.map((table) => {
       const active = selectedId === table.id;
@@ -108,6 +112,16 @@ export const TablePills: React.FC<{
         </button>
       );
     })}
+    {onCreate && (
+      <button
+        type="button"
+        onClick={onCreate}
+        className="flex items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-primary-color/50 px-3 py-1 text-xs font-semibold text-primary-color transition-colors hover:bg-primary-color/10"
+      >
+        <TbPlus />
+        {createLabel}
+      </button>
+    )}
   </div>
 );
 

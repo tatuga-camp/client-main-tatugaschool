@@ -7,7 +7,7 @@ import { TbTablePlus } from "react-icons/tb";
 import Swal from "sweetalert2";
 import { attendanceTableUiLanguage } from "../../data/languages";
 import { useSound } from "../../hook";
-import { ErrorMessages } from "../../interfaces";
+import { AttendanceTable, ErrorMessages } from "../../interfaces";
 import { useCreateAttendanceTable, useGetLanguage } from "../../react-query";
 import LoadingSpinner from "../common/LoadingSpinner";
 
@@ -15,11 +15,17 @@ type Props = {
   onClose: () => void;
   toast: React.RefObject<Toast>;
   subjectId: string;
+  onCreated?: (table: AttendanceTable) => void;
 };
 
 const MAX_LENGTH = 99;
 
-function AttendanceTableCreate({ onClose, toast, subjectId }: Props) {
+function AttendanceTableCreate({
+  onClose,
+  toast,
+  subjectId,
+  onCreated,
+}: Props) {
   const queryClient = useQueryClient();
   const { data: language = "en" } = useGetLanguage();
   const [createData, setCreateData] = React.useState<{
@@ -33,7 +39,7 @@ function AttendanceTableCreate({ onClose, toast, subjectId }: Props) {
       if (!createData?.title || !createData?.description) {
         throw new Error("Title and Description is required");
       }
-      await create.mutateAsync({
+      const table = await create.mutateAsync({
         request: {
           title: createData?.title,
           description: createData?.description,
@@ -42,7 +48,7 @@ function AttendanceTableCreate({ onClose, toast, subjectId }: Props) {
         queryClient,
       });
       show();
-
+      onCreated?.(table);
       onClose();
     } catch (error) {
       console.log(error);
