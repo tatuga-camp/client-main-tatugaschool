@@ -9,8 +9,9 @@ import { studentPointsLanguage } from "../../data/languages";
 import { useGetLanguage } from "../../react-query";
 import { decodeBlurhashToCanvas } from "../../utils";
 import { defaultBlurHash } from "../../data";
-import { mascotForPhoto } from "../../utils/mascot";
+import { mascotForPhoto, playMascot } from "../../utils/mascot";
 import MascotAvatar from "./MascotAvatar";
+import { useDwell } from "./useDwell";
 
 type Props = {
   student: (StudentOnSubject | Student) & { select?: boolean };
@@ -69,6 +70,9 @@ function StudentCard({
     "totalSpeicalScore" in student ? student.totalSpeicalScore : undefined;
   const mascot = mascotForPhoto(student.photo);
   const fullName = `${student.firstName} ${student.lastName}`;
+  // Resting on the card for a second (mouse hover, or a finger held down)
+  // plays the mascot; passing over or tapping does not.
+  const dwell = useDwell(() => playMascot(student.id), !!mascot && !isDragging);
 
   return (
     <div
@@ -82,8 +86,11 @@ function StudentCard({
         aria-label={fullName}
         title={fullName}
         data-guide="student-card"
-        onClick={() => setSelectStudent(student)}
-        className={`relative block aspect-[4/5] w-full select-none overflow-hidden rounded-2xl bg-background-color text-left font-Anuphan transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-color focus-visible:ring-offset-2 active:scale-[0.98] ${
+        {...dwell.handlers}
+        onClick={() => {
+          if (!dwell.consumeClick()) setSelectStudent(student);
+        }}
+        className={`relative block aspect-[4/5] w-full touch-manipulation select-none overflow-hidden [-webkit-touch-callout:none] rounded-2xl bg-background-color text-left font-Anuphan transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-color focus-visible:ring-offset-2 active:scale-[0.98] ${
           isSelected
             ? "ring-2 ring-primary-color ring-offset-2"
             : "ring-1 ring-gray-200/80 hover:shadow-md hover:ring-primary-color/40"

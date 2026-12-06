@@ -44,6 +44,7 @@ const MASCOTS: Record<string, MascotClips> = {
       clip("mascot_16", "Jumps for joy"),
       clip("mascot_16", "Laughs out loud"),
       clip("mascot_16", "Be quiet gesture"),
+      clip("mascot_16", "Doing The 6-7"),
     ],
     sad: [clip("mascot_16", "Thumbs down gesture")],
   },
@@ -52,6 +53,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_1", "Does a happy dance"),
       clip("mascot_1", "Waves hello"),
+      clip("mascot_1", "Doing The 6-7"),
     ],
     sad: [clip("mascot_1", "Shakes its head no")],
   },
@@ -60,6 +62,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_2", "Be quiet gesture"),
       clip("mascot_2", "Laughs out loud"),
+      clip("mascot_2", "Doing The 6-7"),
     ],
     sad: [clip("mascot_2", "Thumbs down")],
   },
@@ -68,6 +71,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_3", "Does a happy dance"),
       clip("mascot_3", "Laughs out loud"),
+      clip("mascot_3", "Doing The 6-7"),
     ],
     sad: [clip("mascot_3", "Thumbs down")],
   },
@@ -76,6 +80,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_4", "Does a happy dance"),
       clip("mascot_4", "Waves hello"),
+      clip("mascot_4", "Doing The 6-7"),
     ],
     sad: [clip("mascot_4", "Thumbs down")],
   },
@@ -84,6 +89,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_5", "Does a happy dance"),
       clip("mascot_5", "Waves hello"),
+      clip("mascot_5", "Doing The 6-7"),
     ],
     sad: [clip("mascot_5", "Thumbs down")],
   },
@@ -92,6 +98,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_6", "Does a happy dance"),
       clip("mascot_6", "Waves hello"),
+      clip("mascot_6", "Doing The 6-7"),
     ],
     sad: [clip("mascot_6", "Thumbs down")],
   },
@@ -109,6 +116,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_8", "Does a happy dance"),
       clip("mascot_8", "Laughs out loud"),
+      clip("mascot_8", "Doing The 6-7"),
     ],
     sad: [clip("mascot_8", "Shakes its head no")],
   },
@@ -117,6 +125,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_9", "Does a happy dance"),
       clip("mascot_9", "Laughs out loud"),
+      clip("mascot_9", "Doing The 6-7"),
     ],
     sad: [clip("mascot_9", "Thumbs down")],
   },
@@ -125,6 +134,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_10", "Does a happy dance"),
       clip("mascot_10", "Waves hello"),
+      clip("mascot_10", "Doing The 6-7"),
     ],
     sad: [clip("mascot_10", "Thumbs down")],
   },
@@ -133,6 +143,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_11", "Does a funny dance"),
       clip("mascot_11", "Does smart show-off pose"),
+      clip("mascot_11", "Doing The 6-7"),
     ],
     sad: [clip("mascot_11", "Thumbs down")],
   },
@@ -141,6 +152,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_12", "Does a happy dance"),
       clip("mascot_12", "Does cute pose"),
+      clip("mascot_12", "Doing The 6-7"),
     ],
     sad: [clip("mascot_12", "Thumbs down")],
   },
@@ -149,6 +161,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_13", "Does a smart cool"),
       clip("mascot_13", "Jumps for joy"),
+      clip("mascot_13", "Doing The 6-7"),
     ],
     sad: [clip("mascot_13", "Thumbs down")],
   },
@@ -158,6 +171,7 @@ const MASCOTS: Record<string, MascotClips> = {
       clip("mascot_14", "Spin and say hello"),
       clip("mascot_14", "Does a happy dance"),
       clip("mascot_14", "Does a B-boy dance"),
+      clip("mascot_14", "Doing The 6-7"),
     ],
     sad: [clip("mascot_14", "Thumbs down")],
   },
@@ -166,6 +180,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_15", "Jumps for joy"),
       clip("mascot_15", "Laughs out loud"),
+      clip("mascot_15", "Doing The 6-7"),
     ],
     sad: [clip("mascot_15", "Thumbs down")],
   },
@@ -174,6 +189,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_17", "Does a cute funny"),
       clip("mascot_17", "Nods yes with happy"),
+      clip("mascot_17", "Doing The 6-7"),
     ],
     sad: [clip("mascot_17", "Thumbs down")],
   },
@@ -182,6 +198,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_18", "Waves hello"),
       clip("mascot_18", "Does a cute dance"),
+      clip("mascot_18", "Doing The 6-7"),
     ],
     sad: [clip("mascot_18", "Thumbs down")],
   },
@@ -190,6 +207,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_19", "Do muslim greet gesture"),
       clip("mascot_19", "Jumps for joy"),
+      clip("mascot_19", "Doing The 6-7"),
     ],
     sad: [clip("mascot_19", "Thumbs down")],
   },
@@ -198,6 +216,7 @@ const MASCOTS: Record<string, MascotClips> = {
     happy: [
       clip("mascot_20", "Do muslim greet gesture"),
       clip("mascot_20", "Does a happy Thai"),
+      clip("mascot_20", "Doing The 6-7"),
     ],
     sad: [clip("mascot_20", "Say no with strong")],
   },
@@ -339,6 +358,21 @@ export function onMascotReact(listener: ReactListener): () => void {
 
 export function reactMascot(studentOnSubjectId: string, mood: MascotMood) {
   reactListeners.forEach((listener) => listener(studentOnSubjectId, mood));
+}
+
+type PlayListener = (studentOnSubjectId: string) => void;
+const playListeners = new Set<PlayListener>();
+
+export function onMascotPlay(listener: PlayListener): () => void {
+  playListeners.add(listener);
+  return () => {
+    playListeners.delete(listener);
+  };
+}
+
+/** Ask a student's mascot for one happy play that is not a score reaction. */
+export function playMascot(studentOnSubjectId: string) {
+  playListeners.forEach((listener) => listener(studentOnSubjectId));
 }
 
 /** The reaction a score earns: happy for points, sad for a deduction. */
