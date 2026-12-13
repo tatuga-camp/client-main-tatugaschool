@@ -261,8 +261,8 @@ const MASCOTS: Record<string, MascotClips> = {
   [mascotAvatarUrl(22)]: {
     poster: poster("mascot_22"),
     happy: [
-      clip("mascot_22", "The mascot gives the"),
-      clip("mascot_22", "The mascot lightly brushes"),
+      clip("mascot_22", "Do Thai dance with"),
+      clip("mascot_22", "Does a crazy dance"),
     ],
     sad: [clip("mascot_22", "Say no with thump")],
   },
