@@ -30,7 +30,7 @@ import { enrolStudent } from "./subject";
 const STUDENT_NOT_FOUND = "Student not found";
 
 // The pictures the server picks from when a student is created without one.
-const AVATAR_COUNT = 20;
+const AVATAR_COUNT = 22;
 const randomAvatar = () =>
   mascotAvatarUrl(Math.floor(Math.random() * AVATAR_COUNT) + 1);
 

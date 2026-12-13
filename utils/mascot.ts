@@ -26,8 +26,13 @@ export type MascotVideoFormat = keyof MascotClip;
 
 // Served from R2 (zero egress) rather than the Netlify deploy. Clips are
 // fetched cross-origin, so the bucket's CORS must allow the app origin.
-const MASCOT_BASE = "https://storage.tatugaschool.com/AVATAR/animation";
-
+// `next dev` loads mascots from the development bucket, so new art can be
+// tried there first. Builds and tests use production.
+const STORAGE_HOST =
+  process.env.NODE_ENV === "development"
+    ? "development-storage.tatugaschool.com"
+    : "storage.tatugaschool.com";
+const MASCOT_BASE = `https://${STORAGE_HOST}/AVATAR/animation`;
 const clip = (folder: string, name: string): MascotClip => {
   const base = `${MASCOT_BASE}/${folder}/${encodeURIComponent(name)}`;
   return { webm: `${base}.webm`, hevc: `${base}.mov` };
@@ -41,12 +46,27 @@ export const mascotAvatarUrl = (n: number) => poster(`mascot_${n}`);
 // Before the photo migration a mascot's picture was a second copy of the same
 // drawing at AVATAR/<n>.png. Rows and cached responses may still carry it, so
 // it is read as the mascot's poster. Remove once no row holds the old path.
-const LEGACY_AVATAR = /^https:\/\/storage\.tatugaschool\.com\/AVATAR\/(\d+)\.png$/;
+const LEGACY_AVATAR =
+  /^https:\/\/storage\.tatugaschool\.com\/AVATAR\/(\d+)\.png$/;
+// Only the first 20 mascots ever had a legacy copy; later ones never did.
+const LEGACY_AVATAR_COUNT = 20;
 
-/** A photo URL with a legacy mascot path rewritten to the current one. */
+// A mascot's poster on either bucket. A row saved from a local dev session
+// holds the development host and a production row holds the production one;
+// both are the same mascot whichever bucket this build loads from.
+const MASCOT_POSTER =
+  /^https:\/\/(?:development-)?storage\.tatugaschool\.com\/AVATAR\/animation\/mascot_(\d+)\/original\.png$/;
+
+/**
+ * A photo URL with a mascot path, legacy or from the other bucket, rewritten
+ * to the one this build uses.
+ */
 export function canonicalPhoto(photo: string): string {
   const match = LEGACY_AVATAR.exec(photo);
-  return match ? mascotAvatarUrl(Number(match[1])) : photo;
+  const n = match ? Number(match[1]) : 0;
+  if (n >= 1 && n <= LEGACY_AVATAR_COUNT) return mascotAvatarUrl(n);
+  const found = MASCOT_POSTER.exec(photo);
+  return found ? mascotAvatarUrl(Number(found[1])) : photo;
 }
 
 // Keyed on the mascot's poster, which is also the student's `photo`.
@@ -232,6 +252,19 @@ const MASCOTS: Record<string, MascotClips> = {
       clip("mascot_20", "Doing The 6-7"),
     ],
     sad: [clip("mascot_20", "Say no with strong")],
+  },
+  [mascotAvatarUrl(21)]: {
+    poster: poster("mascot_21"),
+    happy: [clip("mascot_21", "Does a happy dance")],
+    sad: [clip("mascot_21", "Say no with hands")],
+  },
+  [mascotAvatarUrl(22)]: {
+    poster: poster("mascot_22"),
+    happy: [
+      clip("mascot_22", "The mascot gives the"),
+      clip("mascot_22", "The mascot lightly brushes"),
+    ],
+    sad: [clip("mascot_22", "Say no with thump")],
   },
 };
 
