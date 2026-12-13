@@ -1,22 +1,6 @@
-export const studentAvatars = [
-  "https://storage.tatugaschool.com/AVATAR/1.png",
-  "https://storage.tatugaschool.com/AVATAR/2.png",
-  "https://storage.tatugaschool.com/AVATAR/3.png",
-  "https://storage.tatugaschool.com/AVATAR/4.png",
-  "https://storage.tatugaschool.com/AVATAR/5.png",
-  "https://storage.tatugaschool.com/AVATAR/6.png",
-  "https://storage.tatugaschool.com/AVATAR/7.png",
-  "https://storage.tatugaschool.com/AVATAR/8.png",
-  "https://storage.tatugaschool.com/AVATAR/9.png",
-  "https://storage.tatugaschool.com/AVATAR/10.png",
-  "https://storage.tatugaschool.com/AVATAR/11.png",
-  "https://storage.tatugaschool.com/AVATAR/12.png",
-  "https://storage.tatugaschool.com/AVATAR/13.png",
-  "https://storage.tatugaschool.com/AVATAR/14.png",
-  "https://storage.tatugaschool.com/AVATAR/15.png",
-  "https://storage.tatugaschool.com/AVATAR/16.png",
-  "https://storage.tatugaschool.com/AVATAR/17.png",
-  "https://storage.tatugaschool.com/AVATAR/18.png",
-  "https://storage.tatugaschool.com/AVATAR/19.png",
-  "https://storage.tatugaschool.com/AVATAR/20.png",
-];
+import { mascotAvatarUrl } from "../utils/mascot";
+
+/** The built-in avatars a teacher can pick: one per mascot, in mascot order. */
+export const studentAvatars = Array.from({ length: 20 }, (_, index) =>
+  mascotAvatarUrl(index + 1),
+);

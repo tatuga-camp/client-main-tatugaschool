@@ -13,6 +13,7 @@
 // Topic 1 needs one classroom, one subject and at most 11 students, so it fits.
 // (Students per classroom are capped by a separate abuse limit, not the plan.)
 
+import { mascotAvatarUrl } from "../../utils/mascot";
 import {
   Language,
   MemberOnSchool,
@@ -32,7 +33,7 @@ const FREE_PLAN_LIMITS = {
 };
 
 // The same default pictures the server hands a student created without a photo.
-const avatar = (n: number) => `https://storage.tatugaschool.com/AVATAR/${n}.png`;
+const avatar = mascotAvatarUrl;
 
 // The API sends dates as ISO strings even though the interfaces say Date.
 // The demo does the same, so a seed and its reloaded JSON copy are identical.

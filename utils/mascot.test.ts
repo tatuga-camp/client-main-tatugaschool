@@ -15,7 +15,16 @@ import {
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `s${i}`);
 
 test("mascotForPhoto maps cartoon avatars only", () => {
-  assert.ok(mascotForPhoto("https://storage.tatugaschool.com/AVATAR/16.png"));
+  const photo =
+    "https://storage.tatugaschool.com/AVATAR/animation/mascot_16/original.png";
+  assert.equal(mascotForPhoto(photo)?.poster, photo);
+  // A row the photo migration has not reached yet is the same mascot.
+  assert.equal(
+    mascotForPhoto("https://storage.tatugaschool.com/AVATAR/16.png"),
+    mascotForPhoto(photo),
+  );
+  assert.equal(mascotForPhoto("https://storage.tatugaschool.com/AVATAR/21.png"), null);
+  assert.equal(mascotForPhoto("constructor"), null);
   assert.equal(
     mascotForPhoto("https://storage.tatugaschool.com/students/photo.jpg"),
     null,

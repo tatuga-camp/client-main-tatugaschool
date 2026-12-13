@@ -4,6 +4,7 @@
 
 import type { Student } from "../../../interfaces";
 import { defaultBlurHash } from "../../../data/defaultBlurHash";
+import { mascotAvatarUrl } from "../../../utils/mascot";
 // Type-only: the services load axios and the API client at run time.
 import type {
   RequestCreateStudentService,
@@ -31,9 +32,7 @@ const STUDENT_NOT_FOUND = "Student not found";
 // The pictures the server picks from when a student is created without one.
 const AVATAR_COUNT = 20;
 const randomAvatar = () =>
-  `https://storage.tatugaschool.com/AVATAR/${
-    Math.floor(Math.random() * AVATAR_COUNT) + 1
-  }.png`;
+  mascotAvatarUrl(Math.floor(Math.random() * AVATAR_COUNT) + 1);
 
 function findStudent(store: DemoStore, studentId: string | undefined) {
   return store.students.find((student) => student.id === studentId);
