@@ -24,6 +24,13 @@ test("mascotForPhoto maps cartoon avatars only", () => {
     mascotForPhoto(photo),
   );
   assert.equal(mascotForPhoto("https://storage.tatugaschool.com/AVATAR/21.png"), null);
+  // A row saved from a local dev session points at the development bucket.
+  assert.equal(
+    mascotForPhoto(
+      "https://development-storage.tatugaschool.com/AVATAR/animation/mascot_16/original.png",
+    ),
+    mascotForPhoto(photo),
+  );
   assert.equal(mascotForPhoto("constructor"), null);
   assert.equal(
     mascotForPhoto("https://storage.tatugaschool.com/students/photo.jpg"),
