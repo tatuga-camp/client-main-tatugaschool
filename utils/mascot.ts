@@ -266,6 +266,46 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_22", "Say no with thump")],
   },
+  [mascotAvatarUrl(23)]: {
+    poster: poster("mascot_23"),
+    happy: [
+      clip("mascot_23", "Act like a cute"),
+      clip("mascot_23", "Does a B-boy dance"),
+    ],
+    sad: [clip("mascot_23", "Does a sad face")],
+  },
+  [mascotAvatarUrl(24)]: {
+    poster: poster("mascot_24"),
+    happy: [
+      clip("mascot_24", "Act cool and smart"),
+      clip("mascot_24", "Does a B-boy dance"),
+    ],
+    sad: [clip("mascot_24", "Cry like a baby")],
+  },
+  [mascotAvatarUrl(25)]: {
+    poster: poster("mascot_25"),
+    happy: [
+      clip("mascot_25", "Do K-pop dance"),
+      clip("mascot_25", "Jumping like a frog"),
+    ],
+    sad: [clip("mascot_25", "Cry like a baby")],
+  },
+  [mascotAvatarUrl(26)]: {
+    poster: poster("mascot_26"),
+    happy: [
+      clip("mascot_26", "Do moon walk"),
+      clip("mascot_26", "Laugh out loud"),
+    ],
+    sad: [clip("mascot_26", "Cry like a baby")],
+  },
+  [mascotAvatarUrl(27)]: {
+    poster: poster("mascot_27"),
+    happy: [
+      clip("mascot_27", "Act smart and cute"),
+      clip("mascot_27", "Do K-pop dance"),
+    ],
+    sad: [clip("mascot_27", "Cry like a baby")],
+  },
 };
 
 export function mascotForPhoto(photo: string | undefined): MascotClips | null {
