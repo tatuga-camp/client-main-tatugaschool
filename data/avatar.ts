@@ -1,6 +1,6 @@
 import { mascotAvatarUrl } from "../utils/mascot";
 
 /** The built-in avatars a teacher can pick: one per mascot, in mascot order. */
-export const studentAvatars = Array.from({ length: 22 }, (_, index) =>
+export const studentAvatars = Array.from({ length: 27 }, (_, index) =>
   mascotAvatarUrl(index + 1),
 );
