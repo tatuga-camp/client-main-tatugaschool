@@ -4,10 +4,10 @@ import { FiArrowRight } from "react-icons/fi";
 import { IoMdClose } from "react-icons/io";
 import { demoLanguageData as t } from "../../data/languages/demo";
 import type { Language } from "../../interfaces";
-import { mascotForPhoto } from "../../utils/mascot";
+import { mascotAvatarUrl, mascotForPhoto } from "../../utils/mascot";
 import MascotAvatar from "../student/MascotAvatar";
 
-const MASCOT_PHOTO = "https://storage.tatugaschool.com/AVATAR/16.png";
+const MASCOT_PHOTO = mascotAvatarUrl(16);
 
 type Props = {
   language: Language;

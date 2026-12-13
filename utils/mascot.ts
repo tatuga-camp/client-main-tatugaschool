@@ -35,10 +35,23 @@ const clip = (folder: string, name: string): MascotClip => {
 
 const poster = (folder: string) => `${MASCOT_BASE}/${folder}/original.png`;
 
-// Keyed on the cartoon avatar photo URLs. Once the set is final the
-// avatar photos can be migrated and this lookup keyed on something sturdier.
+/** The picture a `photo` field stores for built-in mascot `n` (1-based). */
+export const mascotAvatarUrl = (n: number) => poster(`mascot_${n}`);
+
+// Before the photo migration a mascot's picture was a second copy of the same
+// drawing at AVATAR/<n>.png. Rows and cached responses may still carry it, so
+// it is read as the mascot's poster. Remove once no row holds the old path.
+const LEGACY_AVATAR = /^https:\/\/storage\.tatugaschool\.com\/AVATAR\/(\d+)\.png$/;
+
+/** A photo URL with a legacy mascot path rewritten to the current one. */
+export function canonicalPhoto(photo: string): string {
+  const match = LEGACY_AVATAR.exec(photo);
+  return match ? mascotAvatarUrl(Number(match[1])) : photo;
+}
+
+// Keyed on the mascot's poster, which is also the student's `photo`.
 const MASCOTS: Record<string, MascotClips> = {
-  "https://storage.tatugaschool.com/AVATAR/16.png": {
+  [mascotAvatarUrl(16)]: {
     poster: poster("mascot_16"),
     happy: [
       clip("mascot_16", "Jumps for joy"),
@@ -48,7 +61,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_16", "Thumbs down gesture")],
   },
-  "https://storage.tatugaschool.com/AVATAR/1.png": {
+  [mascotAvatarUrl(1)]: {
     poster: poster("mascot_1"),
     happy: [
       clip("mascot_1", "Does a happy dance"),
@@ -57,7 +70,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_1", "Shakes its head no")],
   },
-  "https://storage.tatugaschool.com/AVATAR/2.png": {
+  [mascotAvatarUrl(2)]: {
     poster: poster("mascot_2"),
     happy: [
       clip("mascot_2", "Be quiet gesture"),
@@ -66,7 +79,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_2", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/3.png": {
+  [mascotAvatarUrl(3)]: {
     poster: poster("mascot_3"),
     happy: [
       clip("mascot_3", "Does a happy dance"),
@@ -75,7 +88,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_3", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/4.png": {
+  [mascotAvatarUrl(4)]: {
     poster: poster("mascot_4"),
     happy: [
       clip("mascot_4", "Does a happy dance"),
@@ -84,7 +97,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_4", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/5.png": {
+  [mascotAvatarUrl(5)]: {
     poster: poster("mascot_5"),
     happy: [
       clip("mascot_5", "Does a happy dance"),
@@ -93,7 +106,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_5", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/6.png": {
+  [mascotAvatarUrl(6)]: {
     poster: poster("mascot_6"),
     happy: [
       clip("mascot_6", "Does a happy dance"),
@@ -102,7 +115,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_6", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/7.png": {
+  [mascotAvatarUrl(7)]: {
     poster: poster("mascot_7"),
     happy: [
       clip("mascot_7", "Does a happy dance"),
@@ -111,7 +124,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_7", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/8.png": {
+  [mascotAvatarUrl(8)]: {
     poster: poster("mascot_8"),
     happy: [
       clip("mascot_8", "Does a happy dance"),
@@ -120,7 +133,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_8", "Shakes its head no")],
   },
-  "https://storage.tatugaschool.com/AVATAR/9.png": {
+  [mascotAvatarUrl(9)]: {
     poster: poster("mascot_9"),
     happy: [
       clip("mascot_9", "Does a happy dance"),
@@ -129,7 +142,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_9", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/10.png": {
+  [mascotAvatarUrl(10)]: {
     poster: poster("mascot_10"),
     happy: [
       clip("mascot_10", "Does a happy dance"),
@@ -138,7 +151,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_10", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/11.png": {
+  [mascotAvatarUrl(11)]: {
     poster: poster("mascot_11"),
     happy: [
       clip("mascot_11", "Does a funny dance"),
@@ -147,7 +160,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_11", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/12.png": {
+  [mascotAvatarUrl(12)]: {
     poster: poster("mascot_12"),
     happy: [
       clip("mascot_12", "Does a happy dance"),
@@ -156,7 +169,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_12", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/13.png": {
+  [mascotAvatarUrl(13)]: {
     poster: poster("mascot_13"),
     happy: [
       clip("mascot_13", "Does a smart cool"),
@@ -165,7 +178,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_13", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/14.png": {
+  [mascotAvatarUrl(14)]: {
     poster: poster("mascot_14"),
     happy: [
       clip("mascot_14", "Spin and say hello"),
@@ -175,7 +188,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_14", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/15.png": {
+  [mascotAvatarUrl(15)]: {
     poster: poster("mascot_15"),
     happy: [
       clip("mascot_15", "Jumps for joy"),
@@ -184,7 +197,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_15", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/17.png": {
+  [mascotAvatarUrl(17)]: {
     poster: poster("mascot_17"),
     happy: [
       clip("mascot_17", "Does a cute funny"),
@@ -193,7 +206,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_17", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/18.png": {
+  [mascotAvatarUrl(18)]: {
     poster: poster("mascot_18"),
     happy: [
       clip("mascot_18", "Waves hello"),
@@ -202,7 +215,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_18", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/19.png": {
+  [mascotAvatarUrl(19)]: {
     poster: poster("mascot_19"),
     happy: [
       clip("mascot_19", "Do muslim greet gesture"),
@@ -211,7 +224,7 @@ const MASCOTS: Record<string, MascotClips> = {
     ],
     sad: [clip("mascot_19", "Thumbs down")],
   },
-  "https://storage.tatugaschool.com/AVATAR/20.png": {
+  [mascotAvatarUrl(20)]: {
     poster: poster("mascot_20"),
     happy: [
       clip("mascot_20", "Do muslim greet gesture"),
@@ -224,7 +237,10 @@ const MASCOTS: Record<string, MascotClips> = {
 
 export function mascotForPhoto(photo: string | undefined): MascotClips | null {
   if (!photo) return null;
-  return MASCOTS[photo] ?? null;
+  const key = canonicalPhoto(photo);
+  // Own keys only: "constructor" or "toString" is not a mascot.
+  if (!Object.prototype.hasOwnProperty.call(MASCOTS, key)) return null;
+  return MASCOTS[key];
 }
 
 /** Share of mascot cards allowed to idle-animate at the same time. */
