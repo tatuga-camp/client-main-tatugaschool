@@ -81,3 +81,130 @@ test("ticks leave the music running; phase-ending cues stop it", () => {
     restore();
   }
 });
+
+function countingAudio() {
+  const stats = { osc: 0, now: 0, ctxs: 0 };
+  const param = () => ({
+    value: 0,
+    setValueAtTime() {},
+    linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {},
+  });
+  const node = () => ({
+    connect() {},
+    start() {},
+    stop() {},
+    gain: param(),
+    frequency: param(),
+    Q: { value: 0 },
+    type: "",
+    buffer: null,
+  });
+  class FakeAC {
+    state = "running";
+    sampleRate = 8000;
+    destination = {};
+    constructor() {
+      stats.ctxs++;
+    }
+    get currentTime() {
+      return stats.now;
+    }
+    createGain = node;
+    createOscillator = () => {
+      stats.osc++;
+      return node();
+    };
+    createBiquadFilter = node;
+    createBufferSource = node;
+    createBuffer() {
+      return { getChannelData: () => new Float32Array(8) };
+    }
+    resume() {
+      return Promise.resolve();
+    }
+    close() {
+      return Promise.resolve();
+    }
+  }
+  const g = globalThis as unknown as Record<string, unknown>;
+  g.window = { AudioContext: FakeAC };
+  g.navigator = {};
+  return {
+    stats,
+    restore() {
+      delete g.window;
+      delete g.navigator;
+    },
+  };
+}
+
+test("disabled: nothing plays and the music does not start; muting stops it", () => {
+  const a = countingAudio();
+  const sfx = createLiveSfx();
+  try {
+    sfx.setEnabled(false);
+    sfx.play("right");
+    sfx.startMusic();
+    assert.equal(a.stats.osc, 0);
+    assert.equal(sfx.isMusicPlaying(), false);
+    sfx.setEnabled(true);
+    sfx.startMusic();
+    assert.equal(sfx.isMusicPlaying(), true);
+    sfx.setEnabled(false);
+    assert.equal(sfx.isMusicPlaying(), false);
+  } finally {
+    sfx.close();
+    a.restore();
+  }
+});
+
+test("music is scheduled ahead on audio time (about 0.6s of notes at once)", () => {
+  const a = countingAudio();
+  const sfx = createLiveSfx();
+  try {
+    sfx.startMusic();
+    // notes at 0.05, 0.31, 0.57 (+ a bass note on the first)
+    assert.equal(a.stats.osc, 4);
+  } finally {
+    sfx.close();
+    a.restore();
+  }
+});
+
+test("stopMusic then startMusic restarts cleanly; close stops music", () => {
+  const a = countingAudio();
+  const sfx = createLiveSfx();
+  try {
+    sfx.startMusic();
+    sfx.stopMusic();
+    assert.equal(sfx.isMusicPlaying(), false);
+    sfx.startMusic();
+    assert.equal(sfx.isMusicPlaying(), true);
+    sfx.close();
+    assert.equal(sfx.isMusicPlaying(), false);
+  } finally {
+    sfx.close();
+    a.restore();
+  }
+});
+
+test("every LiveSound plays without throwing, including odd steps", () => {
+  const a = countingAudio();
+  const sfx = createLiveSfx();
+  try {
+    const all = ["join","whoosh","beep","go","choice","tick","tickFast","tap","timeUp","right","wrong","swish","fanfare"] as const;
+    for (const s of all) {
+      for (const step of [0, 1, 7, -3, 99]) assert.doesNotThrow(() => sfx.play(s, step));
+    }
+  } finally {
+    sfx.close();
+    a.restore();
+  }
+});
+
+test("ticksFor handles fractions and negatives", () => {
+  assert.equal(ticksFor(3.5), "tick");
+  assert.equal(ticksFor(0.4), "tickFast");
+  assert.equal(ticksFor(-1), null);
+});
