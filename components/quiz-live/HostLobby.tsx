@@ -8,6 +8,16 @@ import QRCode from "../subject/QRCode";
 import { formatJoinCode } from "./choiceStyle";
 import LiveAvatar from "./LiveAvatar";
 
+/**
+ * Where a student who cannot scan types the code: the student app's
+ * "Join a live quiz" box on /welcome, shown without the protocol.
+ * Null when the student app's address is not configured.
+ */
+export function codeEntryPlace(studentUrl: string | undefined): string | null {
+  const host = (studentUrl ?? "").trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  return host ? `${host}/welcome` : null;
+}
+
 type Props = {
   lang: Language;
   title: string;
@@ -32,6 +42,7 @@ export default function HostLobby({
   const reduceMotion = useReducedMotion();
   const joinUrl = `${process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL}/live/${token}`;
   const canStart = players.length > 0 && !starting;
+  const codePlace = codeEntryPlace(process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 py-2">
@@ -42,6 +53,9 @@ export default function HostLobby({
         </div>
         <div className="flex flex-col items-center gap-2 text-center md:items-start md:text-left">
           <span className="text-base opacity-90">{t.scanToJoin(lang)}</span>
+          {codePlace && (
+            <span className="break-all text-sm opacity-80">{t.orTypeCodeAt(lang, codePlace)}</span>
+          )}
           <span className="text-sm opacity-80">{t.joinCode(lang)}</span>
           <span className="text-6xl font-bold leading-none tracking-[0.12em] sm:text-7xl">
             {formatJoinCode(code)}

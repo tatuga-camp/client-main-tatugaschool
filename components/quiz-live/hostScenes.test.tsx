@@ -280,6 +280,28 @@ test("HostWatch plays a video with Start answering and Play again", () => {
   assert.ok(html.includes(t.playAgain("en")));
 });
 
+test("HostWatch: a fill-in prompt draws its {{id}} tokens as numbered gaps", () => {
+  const html = renderToStaticMarkup(
+    <HostWatch
+      lang="en"
+      question={question({
+        type: "FILL_BLANK",
+        prompt: "Listen, then fill {{a1}} and {{b2}}.",
+        choices: [],
+        blankCount: 2,
+        attachment: { url: "https://x/a.mp3", name: "a.mp3", kind: "AUDIO", mimeType: "audio/mpeg" },
+      })}
+      paused={false}
+      onDone={noop}
+    />,
+  );
+  assert.ok(!html.includes("{{"), "no raw blank token on the projector");
+  assert.deepEqual(
+    [...html.matchAll(/>\((\d+)\)</g)].map((m) => m[1]),
+    ["1", "2"],
+  );
+});
+
 test("HostWatch with no attachment left still offers Start answering", () => {
   const html = renderToStaticMarkup(
     <HostWatch lang="en" question={question({ attachment: null })} paused={false} onDone={noop} />,
@@ -332,6 +354,29 @@ test("every quiz-live string has English and Thai text", () => {
     assert.ok(typeof en === "string" && en.trim().length > 0, `${key} en`);
     assert.ok(typeof th === "string" && th.trim().length > 0, `${key} th`);
     assert.match(th, /[฀-๿]|^[\d\s/·:]+$/, `${key} th has Thai text: ${th}`);
+  }
+});
+
+test("codeEntryPlace: the student app's code box without the protocol", async () => {
+  const { codeEntryPlace } = await import("./HostLobby");
+  assert.equal(codeEntryPlace("https://student.tatugaschool.com/"), "student.tatugaschool.com/welcome");
+  assert.equal(codeEntryPlace("http://localhost:8181"), "localhost:8181/welcome");
+  assert.equal(codeEntryPlace(undefined), null);
+  assert.equal(codeEntryPlace(""), null);
+});
+
+test("HostLobby tells a student who cannot scan where to type the code", async () => {
+  const { default: HostLobby } = await import("./HostLobby");
+  const before = process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL;
+  process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL = "https://student.tatugaschool.com";
+  try {
+    const html = renderToStaticMarkup(
+      <HostLobby lang="en" title="Quiz" code="482913" token="tok" players={[]} onStart={noop} starting={false} onKick={noop} />,
+    );
+    assert.ok(html.includes(t.orTypeCodeAt("en", "student.tatugaschool.com/welcome")));
+  } finally {
+    if (before === undefined) delete process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL;
+    else process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL = before;
   }
 });
 

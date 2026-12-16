@@ -23,15 +23,17 @@ export function endPrompt(
 
 /**
  * The final screen offers "Save scores to the Grade table": a class game at
- * final whose scores did not go to the Grade table.
+ * final whose scores did not go to the Grade table. After the teacher asked to
+ * save (`saveAsked`) and the grade write failed, the game stays at ended and
+ * the button stays, so `end` with save can be sent again.
  */
-export function canSaveAtFinal(s: LiveState, final: LiveFinal | null): boolean {
-  return (
-    s.phase === "final" &&
-    s.settings.access === "SUBJECT" &&
-    !!final &&
-    !final.gradesSaved
-  );
+export function canSaveAtFinal(
+  s: LiveState,
+  final: LiveFinal | null,
+  saveAsked = false,
+): boolean {
+  if (s.settings.access !== "SUBJECT" || !final || final.gradesSaved) return false;
+  return s.phase === "final" || (s.phase === "ended" && saveAsked);
 }
 
 /**

@@ -4,6 +4,7 @@ import { MdAudiotrack, MdReplay } from "react-icons/md";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LiveQuestion } from "../../interfaces/LiveQuiz";
+import { HostPrompt } from "./HostQuestion";
 
 type Props = {
   lang: Language;
@@ -93,7 +94,7 @@ export default function HostWatch({ lang, question, paused, onDone }: Props) {
           animate={reduceMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
           className="max-h-40 min-w-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-white px-4 py-3 text-center text-xl font-bold text-icon-color"
         >
-          {question.prompt}
+          <HostPrompt question={question} />
         </motion.div>
         <button
           type="button"

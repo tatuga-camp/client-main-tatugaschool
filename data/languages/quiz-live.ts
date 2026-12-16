@@ -84,6 +84,8 @@ export const quizLiveLanguage = {
   lobbyTitle: (l: Language) => pick(l, "Waiting for players", "รอผู้เล่น"),
   joinCode: (l: Language) => pick(l, "Join code", "รหัสเข้าร่วม"),
   scanToJoin: (l: Language) => pick(l, "Scan to join", "สแกนเพื่อเข้าร่วม"),
+  orTypeCodeAt: (l: Language, where: string) =>
+    pick(l, `or open ${where} and type the code`, `หรือเปิด ${where} แล้วพิมพ์รหัส`),
   playersCount: (l: Language, n: number) =>
     pick(l, n === 1 ? "1 player" : `${n} players`, `${n} คน`),
   start: (l: Language) => pick(l, "Start", "เริ่ม"),
@@ -197,6 +199,14 @@ export const quizLiveLanguage = {
   savingScores: (l: Language) => pick(l, "Saving...", "กำลังบันทึก..."),
   saveFailed: (l: Language) =>
     pick(l, "Could not save the scores", "บันทึกคะแนนไม่สำเร็จ"),
+  gradesNotSavedRetry: (l: Language) =>
+    pick(
+      l,
+      "Scores could not be saved. Try again.",
+      "บันทึกคะแนนลงตารางคะแนนไม่สำเร็จ ลองอีกครั้ง",
+    ),
+  cannotReachServer: (l: Language) =>
+    pick(l, "Cannot reach the game server", "ติดต่อเซิร์ฟเวอร์เกมไม่ได้"),
   oldGameOpenText: (l: Language) =>
     pick(
       l,

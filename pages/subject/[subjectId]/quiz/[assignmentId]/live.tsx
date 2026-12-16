@@ -49,10 +49,18 @@ const RETRY_MS = 1000;
  * after the last player left, not a game that moved on).
  */
 const PHASE_RECHECK_MS = 1000;
+/** How long the page waits for a first state before saying the server cannot be reached. */
+const NO_STATE_MS = 10000;
 
-/** One scene per step; open, closed and reveal share the question's scene. */
+/**
+ * One scene per step; open, closed and reveal share the question's scene, and
+ * final and ended share the results scene (ending at final does not replay it).
+ */
 function sceneOf(state: LiveState): string {
   switch (state.phase) {
+    case "final":
+    case "ended":
+      return "final";
     case "open":
     case "closed":
     case "reveal":
@@ -142,6 +150,19 @@ export default function LiveQuizHostPage({
   const sceneKey = state ? sceneOf(state) : "";
   const paused = state?.paused ?? false;
   const connected = status === "live";
+
+  // A socket that never gets through (WebSockets blocked, server down) leaves
+  // no state to draw: after a while say so, while the socket keeps trying.
+  const [noState, setNoState] = useState(false);
+  const waitingForState = !!game && !state && status !== "live" && status !== "gone";
+  useEffect(() => {
+    if (!waitingForState) {
+      setNoState(false);
+      return;
+    }
+    const id = window.setTimeout(() => setNoState(true), NO_STATE_MS);
+    return () => window.clearTimeout(id);
+  }, [waitingForState]);
 
   // ---- Next and Skip: at most one per phase from this screen. Each carries
   // the step it was sent from, so the server moves the game once even when
@@ -355,6 +376,8 @@ export default function LiveQuizHostPage({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "Space" && e.key !== " ") return;
+      // A held space bar would send Next again for the step it moved to.
+      if (e.repeat) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest("button, a, input, textarea, select, [contenteditable]")) return;
       if (phase === "reveal" || phase === "board" || (phase === "lobby" && canPlayersStart)) {
@@ -374,10 +397,30 @@ export default function LiveQuizHostPage({
     });
   };
 
+  // The server acks an end whose grade write failed and reports it in the
+  // `final` that follows (gradesSaved: false), keeping the game at ended so
+  // `end` with save can be sent again. Remember that the teacher asked to save,
+  // and which `final` was shown then, to tell a failed save from Don't save.
+  const [saveAsked, setSaveAsked] = useState(false);
+  const finalRef = useRef(final);
+  finalRef.current = final;
+  const finalAtAsk = useRef<LiveFinal | null>(null);
+  const markSaveAsked = () => {
+    finalAtAsk.current = finalRef.current;
+    setSaveAsked(true);
+  };
+  useEffect(() => {
+    if (!saveAsked || !final || final.gradesSaved || stateAccess !== "SUBJECT") return;
+    if (final === finalAtAsk.current) return;
+    finalAtAsk.current = final;
+    Swal.fire({ icon: "error", title: t.gradesNotSavedRetry(lang) });
+  }, [final, saveAsked, stateAccess, lang]);
+
   const endGame = async () => {
     if (!state) return;
     const choice = await askEndGame(lang, state, final);
     if (!choice) return;
+    if (choice.save) markSaveAsked();
     const ack = await act("end", choice.save);
     if (!ack.ok) Swal.fire({ icon: "error", title: t.endFailed(lang) });
   };
@@ -392,14 +435,25 @@ export default function LiveQuizHostPage({
     }
   };
 
-  // Save at the final screen (design 6.5): ending from final with save:true
-  // writes the grades; the `final` event that follows says gradesSaved.
+  // Save at the final screen (design 6.5): the teacher is asked first, with
+  // Don't save as the default and the note that skipped questions count as
+  // zero; ending from final with save:true writes the grades, and the `final`
+  // event that follows says gradesSaved. At ended the button is a retry of a
+  // save already asked for, sent without asking again.
   const [saving, setSaving] = useState(false);
   const saveAtFinal = async () => {
+    if (!state) return;
+    let save = true;
+    if (state.phase === "final") {
+      const choice = await askEndGame(lang, state, final);
+      if (!choice) return;
+      save = choice.save;
+    }
+    if (save) markSaveAsked();
     setSaving(true);
-    const ack = await act("end", true);
+    const ack = await act("end", save);
     setSaving(false);
-    if (!ack.ok) Swal.fire({ icon: "error", title: t.saveFailed(lang) });
+    if (!ack.ok) Swal.fire({ icon: "error", title: save ? t.saveFailed(lang) : t.endFailed(lang) });
   };
 
   // Removing a player is asked first: it bans them from the game and its grade.
@@ -456,6 +510,19 @@ export default function LiveQuizHostPage({
   }
 
   if (!game || !state) {
+    if (noState) {
+      return (
+        <Centered>
+          <p className="text-xl font-semibold">{t.cannotReachServer(lang)}</p>
+          <Link
+            href={quizUrl}
+            className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-6 py-3 font-bold text-icon-color"
+          >
+            {t.backToQuiz(lang)}
+          </Link>
+        </Centered>
+      );
+    }
     return (
       <Centered>
         <LoadingSpinner />
@@ -547,7 +614,11 @@ export default function LiveQuizHostPage({
           access={state.settings.access}
           subjectId={subjectId}
           assignmentId={assignmentId}
-          onSave={canSaveAtFinal(state, final) && connected ? () => void saveAtFinal() : undefined}
+          onSave={
+            canSaveAtFinal(state, final, saveAsked) && connected
+              ? () => void saveAtFinal()
+              : undefined
+          }
           saving={saving}
         />
       ) : (

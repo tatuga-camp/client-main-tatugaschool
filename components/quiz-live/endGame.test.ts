@@ -65,6 +65,17 @@ test("canSaveAtFinal: only a SUBJECT game at final with unsaved scores", () => {
   assert.equal(canSaveAtFinal(stateOf("final", "SUBJECT", 4), null), false);
 });
 
+test("canSaveAtFinal: a failed save can be sent again at ended", () => {
+  const ended = stateOf("ended", "SUBJECT", 4);
+  // The teacher asked to save and the server reported gradesSaved: false.
+  assert.equal(canSaveAtFinal(ended, finalOf(true, false), true), true);
+  // Not asked (Don't save): no button at ended.
+  assert.equal(canSaveAtFinal(ended, finalOf(true, false), false), false);
+  // Saved on the retry: the button goes.
+  assert.equal(canSaveAtFinal(ended, finalOf(true, true), true), false);
+  assert.equal(canSaveAtFinal(stateOf("ended", "PUBLIC", 4), finalOf(true, false), true), false);
+});
+
 test("endPrompt asks about saving a SUBJECT game ended early", () => {
   assert.equal(endPrompt(stateOf("board", "SUBJECT", 1), 2), "ask-save");
 });
