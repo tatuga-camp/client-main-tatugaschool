@@ -14,6 +14,7 @@ import HostQuestion from "../../../../../components/quiz-live/HostQuestion";
 import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
+import { canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
 import {
   everyoneAnswered as allAnswered,
   graceOver,
@@ -106,14 +107,20 @@ export default function LiveQuizHostPage({
   const paused = state?.paused ?? false;
   const connected = status === "live";
 
-  // ---- Next: sent at most once per phase from this screen ----
+  // ---- Next and Skip: at most one per phase from this screen. Each carries
+  // the step it was sent from, so the server moves the game once even when
+  // another host tab sends for the same step (spec 8.3). Nothing moves the
+  // game on while it is paused: only Resume, Skip or End. ----
   const sentFor = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const advance = useCallback(() => {
-    if (!phaseKey || sentFor.current === phaseKey) return;
+  const stepPhase = state?.phase;
+  const stepIndex = state?.questionIndex;
+  const send = useCallback((action: "next" | "skip") => {
+    if (!phaseKey || stepPhase === undefined || stepIndex === undefined) return;
+    if (sentFor.current === phaseKey) return;
     sentFor.current = phaseKey;
     setBusy(true);
-    act("next")
+    act(action, undefined, { phase: stepPhase, questionIndex: stepIndex })
       .then((ack) => {
         // "phase" means the game already moved on (another tab, a double
         // click): nothing to retry. Anything else may be tried again.
@@ -122,7 +129,15 @@ export default function LiveQuizHostPage({
         }
       })
       .finally(() => setBusy(false));
-  }, [act, phaseKey]);
+  }, [act, phaseKey, stepPhase, stepIndex]);
+  // Depends on `paused` only, not the whole state, so the auto-next timers
+  // do not restart on every state broadcast.
+  const advance = useCallback(() => {
+    if (canSendNext({ paused })) send("next");
+  }, [send, paused]);
+  const skip = useCallback(() => {
+    if (stepPhase && canSkip(stepPhase)) send("skip");
+  }, [send, stepPhase]);
 
   // ---- Clock for the open question ----
   const [now, setNow] = useState(() => Date.now());
@@ -440,6 +455,7 @@ export default function LiveQuizHostPage({
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onPause={() => void act("pause")}
+        onSkip={skip}
         onResume={() => void act("resume")}
         onEnd={() => void endGame()}
         players={players}

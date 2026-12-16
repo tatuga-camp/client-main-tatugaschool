@@ -3,12 +3,13 @@ import { io, type Socket } from "socket.io-client";
 import type {
   HostAck,
   HostAction,
-  HostActionMsg,
   LiveFinal,
   LivePlayer,
   LiveReveal,
   LiveState,
+  LiveStep,
 } from "../../interfaces/LiveQuiz";
+import { hostActionMsg } from "./hostAction";
 import { clockOffset } from "./liveClock";
 
 type Status = "connecting" | "live" | "reconnecting" | "gone";
@@ -22,7 +23,8 @@ export function useLiveQuizHost(ticket: string | null): {
   reveal: LiveReveal | null;
   final: LiveFinal | null;
   offset: number;
-  act(action: HostAction, save?: boolean): Promise<HostAck>;
+  /** `from`: the step a `next` or `skip` was sent from (see hostActionMsg). */
+  act(action: HostAction, save?: boolean, from?: LiveStep | null): Promise<HostAck>;
   kick(playerId: string): Promise<HostAck>;
   setSound(on: boolean): Promise<HostAck>;
 } {
@@ -81,11 +83,8 @@ export function useLiveQuizHost(ticket: string | null): {
   );
 
   const act = useCallback(
-    (action: HostAction, save?: boolean) => {
-      const msg: HostActionMsg = { action };
-      if (save !== undefined) msg.save = save;
-      return emit("host:action", msg);
-    },
+    (action: HostAction, save?: boolean, from?: LiveStep | null) =>
+      emit("host:action", hostActionMsg(action, save, from)),
     [emit],
   );
   const kick = useCallback(

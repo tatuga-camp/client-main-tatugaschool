@@ -6,6 +6,7 @@ import {
   MdClose,
   MdPause,
   MdPlayArrow,
+  MdSkipNext,
   MdStop,
   MdVolumeOff,
   MdVolumeUp,
@@ -14,6 +15,7 @@ import { FiUsers } from "react-icons/fi";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LivePlayer, LiveState } from "../../interfaces/LiveQuiz";
+import { canPause, canSkip } from "./hostAction";
 
 type Props = {
   lang: Language;
@@ -25,6 +27,8 @@ type Props = {
   onToggleSound: () => void;
   onPause: () => void;
   onResume: () => void;
+  /** Skip the current question (intro, watch, open, closed). */
+  onSkip: () => void;
   onEnd: () => void;
   players: LivePlayer[];
   onKick: (playerId: string) => void;
@@ -72,6 +76,7 @@ export default function HostStage({
   onToggleSound,
   onPause,
   onResume,
+  onSkip,
   onEnd,
   players,
   onKick,
@@ -173,18 +178,27 @@ export default function HostStage({
           >
             {soundOn ? <MdVolumeUp size={20} /> : <MdVolumeOff size={20} />}
           </TopButton>
-          {playing &&
-            (state.paused ? (
-              <TopButton label={t.resume(lang)} onClick={onResume}>
-                <MdPlayArrow size={20} />
-                <span className="hidden sm:inline">{t.resume(lang)}</span>
-              </TopButton>
-            ) : (
+          {canSkip(state.phase) && (
+            <TopButton label={t.skip(lang)} onClick={onSkip}>
+              <MdSkipNext size={20} />
+              <span className="hidden sm:inline">{t.skip(lang)}</span>
+            </TopButton>
+          )}
+          {playing && state.paused ? (
+            <TopButton label={t.resume(lang)} onClick={onResume}>
+              <MdPlayArrow size={20} />
+              <span className="hidden sm:inline">{t.resume(lang)}</span>
+            </TopButton>
+          ) : (
+            // The server refuses pause while a question is open (spec 6.2:
+            // pause between questions), so the button is not offered then.
+            canPause(state.phase) && (
               <TopButton label={t.pause(lang)} onClick={onPause}>
                 <MdPause size={20} />
                 <span className="hidden sm:inline">{t.pause(lang)}</span>
               </TopButton>
-            ))}
+            )
+          )}
           {!ended && (
             <TopButton label={t.endGame(lang)} onClick={onEnd}>
               <MdStop size={20} />

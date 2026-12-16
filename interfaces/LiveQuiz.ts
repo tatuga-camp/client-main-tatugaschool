@@ -35,6 +35,8 @@ export type LiveFinal = { standings: LiveStanding[]; playedAll: boolean; gradesS
 export type LiveAnswer = { question: number; choices?: number[]; blanks?: string[] };
 export type LiveAnswerAck = { ok: true } | { ok: false; reason: 'late' | 'duplicate' | 'phase' | 'shape' | 'kicked' };
 export type HostAction = 'next' | 'pause' | 'resume' | 'skip' | 'end';
-export type HostActionMsg = { action: HostAction; save?: boolean };   // save is read only for 'end'
+/** The step a host action was sent from: the server refuses it ('phase') once the game has left that step. */
+export type LiveStep = { phase: LivePhase; questionIndex: number };
+export type HostActionMsg = { action: HostAction; save?: boolean; from?: LiveStep };   // save is read only for 'end'; from is sent with 'next' and 'skip'
 export type HostAck = { ok: true } | { ok: false; reason: 'phase' | 'not-host' | 'gone' };
 export type LiveGameInfo = { title: string; access: LiveAccess; open: boolean; roster?: { id: string; firstName: string; lastName: string; number: string; photo: string }[] };
