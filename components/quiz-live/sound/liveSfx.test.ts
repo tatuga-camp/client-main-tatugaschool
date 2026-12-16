@@ -66,8 +66,8 @@ function stubAudio() {
 
 test("ticks leave the music running; phase-ending cues stop it", () => {
   const restore = stubAudio();
+  const sfx = createLiveSfx();
   try {
-    const sfx = createLiveSfx();
     sfx.startMusic();
     assert.equal(sfx.isMusicPlaying(), true);
     sfx.play("tick");
@@ -76,8 +76,8 @@ test("ticks leave the music running; phase-ending cues stop it", () => {
     assert.equal(sfx.isMusicPlaying(), true);
     sfx.play("timeUp");
     assert.equal(sfx.isMusicPlaying(), false);
-    sfx.close();
   } finally {
+    sfx.close();
     restore();
   }
 });
