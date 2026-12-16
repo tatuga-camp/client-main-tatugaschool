@@ -1,0 +1,85 @@
+import { AnimatePresence, motion } from "framer-motion";
+import React from "react";
+import { quizLiveLanguage as t } from "../../data/languages";
+import type { Language } from "../../interfaces";
+import type { LivePlayer } from "../../interfaces/LiveQuiz";
+import QRCode from "../subject/QRCode";
+import { formatJoinCode } from "./choiceStyle";
+import LiveAvatar from "./LiveAvatar";
+
+type Props = {
+  lang: Language;
+  title: string;
+  code: string;
+  token: string;
+  players: LivePlayer[];
+  onStart: () => void;
+  starting: boolean;
+};
+
+export default function HostLobby({
+  lang,
+  title,
+  code,
+  token,
+  players,
+  onStart,
+  starting,
+}: Props) {
+  const joinUrl = `${process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL}/live/${token}`;
+  const canStart = players.length > 0 && !starting;
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 py-2">
+      <h1 className="text-center text-2xl font-bold sm:text-3xl">{title}</h1>
+      <div className="flex flex-col items-center justify-center gap-6 md:flex-row md:gap-10">
+        <div className="w-56 overflow-hidden rounded-2xl border-[6px] border-white bg-white text-icon-color sm:w-64">
+          <QRCode url={joinUrl} setTriggerQRCode={() => {}} variant="embed" />
+        </div>
+        <div className="flex flex-col items-center gap-2 text-center md:items-start md:text-left">
+          <span className="text-base opacity-90">{t.scanToJoin(lang)}</span>
+          <span className="text-sm opacity-80">{t.joinCode(lang)}</span>
+          <span className="text-6xl font-bold leading-none tracking-[0.12em] sm:text-7xl">
+            {formatJoinCode(code)}
+          </span>
+          <button
+            type="button"
+            onClick={onStart}
+            disabled={!canStart}
+            className="mt-4 rounded-2xl border-b-4 border-[#d9aa00] bg-warning-color px-10 py-3 text-2xl font-bold text-icon-color transition-transform active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {t.start(lang)}
+          </button>
+          <span className="text-sm opacity-80">
+            {players.length === 0
+              ? t.needOnePlayer(lang)
+              : t.playersCount(lang, players.length)}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-col items-center gap-2">
+        <span className="text-lg font-semibold">{t.lobbyTitle(lang)}</span>
+        <ul className="flex flex-wrap justify-center gap-4">
+          <AnimatePresence initial={false}>
+            {players.map((p) => (
+              <motion.li
+                key={p.id}
+                className={`flex w-20 flex-col items-center gap-1 ${p.connected ? "" : "opacity-50"}`}
+                initial={{ scale: 0 }}
+                animate={{ scale: [0, 1.18, 1] }}
+                exit={{ scale: 0, opacity: 0 }}
+                transition={{ duration: 0.45, ease: [0.3, 1.5, 0.5, 1] }}
+              >
+                <LiveAvatar photo={p.photo} name={p.name} id={p.id} mood="happy" size={64} />
+                <span className="w-full truncate text-center text-sm font-semibold">
+                  {p.name}
+                </span>
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ul>
+      </div>
+    </div>
+  );
+}

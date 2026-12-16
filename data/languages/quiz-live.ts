@@ -114,6 +114,39 @@ export const quizLiveLanguage = {
   endConfirmDiscard: (l: Language) =>
     pick(l, "End without saving", "จบโดยไม่บันทึก"),
 
+  loadingGame: (l: Language) =>
+    pick(l, "Loading the game...", "กำลังโหลดเกม..."),
+  watchFirst: (l: Language) => pick(l, "Watch first", "ดูก่อน"),
+  listenFirst: (l: Language) => pick(l, "Listen first", "ฟังก่อน"),
+  startAnswering: (l: Language) => pick(l, "Start answering", "เริ่มตอบ"),
+  playAgain: (l: Language) => pick(l, "Play again", "เล่นอีกครั้ง"),
+  openPdf: (l: Language) => pick(l, "Open the PDF", "เปิด PDF"),
+  zoomPicture: (l: Language) => pick(l, "Show the picture large", "ขยายรูป"),
+  closePicture: (l: Language) => pick(l, "Close the picture", "ปิดรูป"),
+  typeOnPhones: (l: Language, n: number) =>
+    pick(
+      l,
+      n === 1 ? "Type the answer on your phone" : `Type ${n} answers on your phone`,
+      n === 1 ? "พิมพ์คำตอบบนมือถือ" : `พิมพ์คำตอบ ${n} ช่องบนมือถือ`,
+    ),
+  timeUp: (l: Language) => pick(l, "Time's up", "หมดเวลา"),
+  answerTitle: (l: Language) => pick(l, "Answer", "เฉลย"),
+  acceptedAnswers: (l: Language) =>
+    pick(l, "Accepted answers", "คำตอบที่ถูก"),
+  blankLabel: (l: Language, n: number) => pick(l, `Blank ${n}`, `ช่องที่ ${n}`),
+  leaderboardTitle: (l: Language) => pick(l, "Who is leading", "ใครนำอยู่"),
+  afterQuestion: (l: Language, n: number) =>
+    pick(l, `After question ${n}`, `หลังข้อ ${n}`),
+  noScoresYet: (l: Language) =>
+    pick(l, "No scores yet", "ยังไม่มีคะแนน"),
+  points: (l: Language, n: number) =>
+    pick(l, `${n.toLocaleString()} pts`, `${n.toLocaleString()} คะแนน`),
+  gameEnded: (l: Language) => pick(l, "The game has ended", "เกมจบแล้ว"),
+  exitFullscreen: (l: Language) => pick(l, "Exit fullscreen", "ออกจากเต็มจอ"),
+  cancel: (l: Language) => pick(l, "Cancel", "ยกเลิก"),
+  pressSpace: (l: Language) =>
+    pick(l, "or press the space bar", "หรือกดแป้นเว้นวรรค"),
+
   // Final
   finalTitle: (l: Language) => pick(l, "Final results", "ผลสุดท้าย"),
   gradesSaved: (l: Language) =>
