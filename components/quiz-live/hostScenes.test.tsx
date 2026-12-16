@@ -1,0 +1,283 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type {
+  LiveQuestion,
+  LiveReveal,
+  LiveStanding,
+} from "../../interfaces/LiveQuiz";
+import { quizLiveLanguage as t } from "../../data/languages";
+import HostQuestion from "./HostQuestion";
+import HostReveal from "./HostReveal";
+import HostBoard from "./HostBoard";
+import HostIntro from "./HostIntro";
+import HostWatch from "./HostWatch";
+
+const noop = () => {};
+
+const question = (o: Partial<LiveQuestion> = {}): LiveQuestion => ({
+  index: 0,
+  type: "SINGLE",
+  prompt: "2 + 2 = ?",
+  attachment: null,
+  choices: [
+    { text: "3", imageUrl: null },
+    { text: "4", imageUrl: null },
+    { text: "5", imageUrl: null },
+  ],
+  blankCount: 0,
+  buttonsOk: true,
+  ...o,
+});
+
+const letters = (html: string) =>
+  [...html.matchAll(/rounded-lg bg-white\/25 px-1\.5">([A-Z]+)</g)].map((m) => m[1]);
+
+test("HostQuestion shows every choice of a 20-choice question with letters A..T", () => {
+  const choices = Array.from({ length: 20 }, (_, i) => ({ text: `c${i}`, imageUrl: null }));
+  const html = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={question({ choices })}
+      answeredCount={0}
+      playerCount={3}
+      remainingMs={20000}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  assert.deepEqual(letters(html), "ABCDEFGHIJKLMNOPQRST".split(""));
+  // The fifth choice takes the first colour again.
+  assert.match(html, /bg-error-color[^"]*"[^>]*>(?:(?!<li).)*>E</s);
+});
+
+test("HostQuestion keeps a 5000-character Thai prompt in a scrolling box", () => {
+  const prompt = "ก่อนเริ่มทำแบบทดสอบ ".repeat(250).slice(0, 5000);
+  const html = renderToStaticMarkup(
+    <HostQuestion
+      lang="th"
+      question={question({ prompt })}
+      answeredCount={1}
+      playerCount={2}
+      remainingMs={5000}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  assert.ok(html.includes(prompt));
+  assert.match(html, /max-h-\[30vh\] overflow-y-auto[^"]*break-words/);
+  assert.ok(html.includes(t.answeredCount("th", 1, 2)));
+});
+
+test("HostQuestion: seconds round up, time's up shows 0 and the label", () => {
+  const open = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={question()}
+      answeredCount={0}
+      playerCount={1}
+      remainingMs={4001}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  assert.match(open, />5<\/span>/);
+  const timeUp = t.timeUp("en").replace(/'/g, "&#x27;");
+  assert.ok(!open.includes(timeUp));
+  const closed = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={question()}
+      answeredCount={0}
+      playerCount={1}
+      remainingMs={0}
+      totalMs={20000}
+      closed
+    />,
+  );
+  assert.ok(closed.includes(timeUp));
+  assert.match(closed, />0<\/span>/);
+});
+
+test("HostQuestion: fill-in shows one box per blank and no choices", () => {
+  const html = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={question({ type: "FILL_BLANK", choices: [], blankCount: 3 })}
+      answeredCount={0}
+      playerCount={1}
+      remainingMs={1000}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  assert.equal((html.match(/border-dashed/g) ?? []).length, 3);
+  assert.deepEqual(letters(html), []);
+});
+
+test("HostQuestion: a PDF is a button, a picture sits beside the question", () => {
+  const pdf = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={question({
+        attachment: { url: "https://x/a.pdf", name: "a.pdf", kind: "PDF", mimeType: "application/pdf" },
+      })}
+      answeredCount={0}
+      playerCount={1}
+      remainingMs={1000}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  assert.ok(pdf.includes(t.openPdf("en")));
+  const img = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={question({
+        attachment: { url: "https://x/a.png", name: "a.png", kind: "IMAGE", mimeType: "image/png" },
+      })}
+      answeredCount={0}
+      playerCount={1}
+      remainingMs={1000}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  assert.ok(img.includes('src="https://x/a.png"'));
+  assert.ok(img.includes(t.zoomPicture("en")));
+});
+
+test("HostReveal marks only the right choices and shows how many picked each", () => {
+  const reveal: LiveReveal = {
+    questionIndex: 0,
+    correctChoices: [1],
+    acceptedAnswers: [],
+    choiceCounts: [2, 7, 0],
+    top: [],
+  };
+  const html = renderToStaticMarkup(
+    <HostReveal lang="en" question={question()} reveal={reveal} onNext={noop} busy={false} />,
+  );
+  assert.equal((html.match(/outline outline-4 outline-white/g) ?? []).length, 1);
+  // The outlined choice is B.
+  assert.match(html, /outline-white"[^>]*>(?:(?!<li).)*>B</s);
+  assert.match(html, />7<svg/);
+});
+
+test("HostReveal: fill-in lists the accepted answers per blank", () => {
+  const reveal: LiveReveal = {
+    questionIndex: 0,
+    correctChoices: [],
+    acceptedAnswers: [["แมว", "cat"], ["dog"]],
+    choiceCounts: [],
+    top: [],
+  };
+  const html = renderToStaticMarkup(
+    <HostReveal
+      lang="th"
+      question={question({ type: "FILL_BLANK", choices: [], blankCount: 2 })}
+      reveal={reveal}
+      onNext={noop}
+      busy={false}
+    />,
+  );
+  assert.ok(html.includes("แมว / cat"));
+  assert.ok(html.includes(t.blankLabel("th", 2)));
+});
+
+const st = (playerId: string, place: number, placeChange: number, gameScore: number): LiveStanding => ({
+  playerId,
+  name: `P ${playerId}`,
+  photo: "",
+  gameScore,
+  place,
+  placeChange,
+});
+
+test("HostBoard starts rows at their old places (placeChange > 0 = moved up)", () => {
+  // b moved from 2nd to 1st, a from 1st to 2nd.
+  const top = [st("b", 1, 1, 1800), st("a", 2, -1, 1500), st("c", 3, 0, 900)];
+  const html = renderToStaticMarkup(
+    <HostBoard lang="en" questionNumber={2} top={top} onNext={noop} busy={false} />,
+  );
+  const order = [...html.matchAll(/>P ([abc])</g)].map((m) => m[1]);
+  assert.deepEqual(order, ["a", "b", "c"]);
+});
+
+test("HostBoard with no standings says so and still offers Next", () => {
+  const html = renderToStaticMarkup(
+    <HostBoard lang="th" questionNumber={1} top={[]} onNext={noop} busy={false} />,
+  );
+  assert.ok(html.includes(t.noScoresYet("th")));
+  assert.ok(html.includes(t.afterQuestion("th", 1)));
+});
+
+test("HostIntro shows 'Question n of m' and starts at 3", () => {
+  const html = renderToStaticMarkup(
+    <HostIntro lang="en" questionNumber={4} questionCount={12} paused={false} />,
+  );
+  assert.ok(html.includes(t.questionOf("en", 4, 12)));
+  assert.match(html, />3<\/span>/);
+});
+
+test("HostWatch plays a video with Start answering and Play again", () => {
+  const html = renderToStaticMarkup(
+    <HostWatch
+      lang="en"
+      question={question({
+        attachment: { url: "https://x/v.mp4", name: "v.mp4", kind: "VIDEO", mimeType: "video/mp4" },
+      })}
+      onDone={noop}
+    />,
+  );
+  assert.ok(html.includes("<video"));
+  assert.ok(html.includes(t.startAnswering("en")));
+  assert.ok(html.includes(t.playAgain("en")));
+});
+
+test("HostWatch with no attachment left still offers Start answering", () => {
+  const html = renderToStaticMarkup(
+    <HostWatch lang="en" question={question({ attachment: null })} onDone={noop} />,
+  );
+  assert.ok(html.includes(t.startAnswering("en")));
+});
+
+test("every quiz-live string has English and Thai text", () => {
+  // "Play" is the name of a game style, kept as is in Thai.
+  const sameInBoth = new Set(["stylePlay"]);
+  for (const [key, fn] of Object.entries(t)) {
+    if (sameInBoth.has(key)) continue;
+    const f = fn as (...a: unknown[]) => string;
+    const en = f("en", 2, 5);
+    const th = f("th", 2, 5);
+    assert.ok(typeof en === "string" && en.trim().length > 0, `${key} en`);
+    assert.ok(typeof th === "string" && th.trim().length > 0, `${key} th`);
+    assert.match(th, /[฀-๿]|^[\d\s/·:]+$/, `${key} th has Thai text: ${th}`);
+  }
+});
+
+test("HostLobby shows the code as 482 913 and Start waits for a player", async () => {
+  const { default: HostLobby } = await import("./HostLobby");
+  const empty = renderToStaticMarkup(
+    <HostLobby lang="en" title="Quiz" code="482913" token="tok" players={[]} onStart={noop} starting={false} onKick={noop} />,
+  );
+  assert.ok(empty.includes("482 913"));
+  assert.match(empty, /<button type="button" disabled=""[^>]*>Start</);
+  assert.ok(empty.includes(t.needOnePlayer("en")));
+  const one = renderToStaticMarkup(
+    <HostLobby
+      lang="th"
+      title="แบบทดสอบ"
+      code="482913"
+      token="tok"
+      players={[{ id: "p1", name: "นิดา", photo: "", kind: "phone", connected: true }]}
+      onStart={noop}
+      starting={false}
+      onKick={noop}
+    />,
+  );
+  assert.ok(one.includes("นิดา"));
+  assert.ok(one.includes(`${t.kick("th")}: นิดา`));
+  assert.doesNotMatch(one, /disabled=""[^>]*>เริ่ม/);
+});
