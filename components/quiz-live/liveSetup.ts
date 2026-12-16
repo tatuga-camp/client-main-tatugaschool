@@ -49,3 +49,20 @@ export function hiddenByLive(
     quiz.testMode || !quiz.showAnswersAfterSubmit || !allowStudentViewScore
   );
 }
+
+export type CreateLiveError = "empty" | "needs-published" | "already-running";
+
+/** The server's known refusals of POST v1/live-quiz, or null for anything else. */
+export function createLiveError(error: unknown): CreateLiveError | null {
+  const message = (error as { message?: unknown } | null | undefined)?.message;
+  switch (message) {
+    case "LIVE_QUIZ_EMPTY":
+      return "empty";
+    case "LIVE_NEEDS_PUBLISHED":
+      return "needs-published";
+    case "LIVE_ALREADY_RUNNING":
+      return "already-running";
+    default:
+      return null;
+  }
+}

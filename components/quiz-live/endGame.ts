@@ -1,22 +1,43 @@
-import type { LiveState } from "../../interfaces/LiveQuiz";
+import type { LiveFinal, LiveState } from "../../interfaces/LiveQuiz";
 
 /**
- * What ending the game must ask the teacher.
- * 'none' at the final screen; 'ask-save' for a SUBJECT game ended before the
- * final with at least one question revealed; otherwise 'confirm-only'.
+ * What ending the game must ask the teacher (design 6.5).
+ * At the final screen: 'ask-save' for a SUBJECT game whose scores are not
+ * saved (a question was skipped, or the grade write failed), else 'none'.
+ * Before it: 'ask-save' for a SUBJECT game with at least one question
+ * revealed; otherwise 'confirm-only'.
  */
 export function endPrompt(
   s: LiveState,
   playedQuestions: number,
+  final: LiveFinal | null = null,
 ): "none" | "ask-save" | "confirm-only" {
-  if (s.phase === "final") return "none";
+  if (s.phase === "final") {
+    return s.settings.access === "SUBJECT" && !final?.gradesSaved ? "ask-save" : "none";
+  }
   if (s.settings.access === "SUBJECT" && s.phase !== "lobby" && playedQuestions >= 1) {
     return "ask-save";
   }
   return "confirm-only";
 }
 
-/** Questions whose answer has been revealed so far. */
+/**
+ * The final screen offers "Save scores to the Grade table": a class game at
+ * final whose scores did not go to the Grade table.
+ */
+export function canSaveAtFinal(s: LiveState, final: LiveFinal | null): boolean {
+  return (
+    s.phase === "final" &&
+    s.settings.access === "SUBJECT" &&
+    !!final &&
+    !final.gradesSaved
+  );
+}
+
+/**
+ * Questions whose answer has been revealed so far. Not meaningful at final,
+ * where it returns the total even when questions were skipped.
+ */
 export function playedQuestions(s: LiveState): number {
   if (s.questionIndex < 0) return 0;
   return s.phase === "reveal" || s.phase === "board" || s.phase === "final"

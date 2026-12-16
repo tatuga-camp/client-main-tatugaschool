@@ -14,7 +14,14 @@ import HostQuestion from "../../../../../components/quiz-live/HostQuestion";
 import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
+import { canSaveAtFinal } from "../../../../../components/quiz-live/endGame";
 import { canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
+import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
+import {
+  type LastLiveGame,
+  readLastGame,
+  writeLastGame,
+} from "../../../../../components/quiz-live/lastGame";
 import {
   everyoneAnswered as allAnswered,
   graceOver,
@@ -24,15 +31,18 @@ import { ticksFor } from "../../../../../components/quiz-live/sound/liveSfx";
 import { useLiveSound } from "../../../../../components/quiz-live/sound/useLiveSound";
 import { useLiveQuizHost } from "../../../../../components/quiz-live/useLiveQuizHost";
 import { quizLiveLanguage as t } from "../../../../../data/languages";
-import type { LiveState } from "../../../../../interfaces/LiveQuiz";
+import type { LiveFinal, LivePlayer, LiveState } from "../../../../../interfaces/LiveQuiz";
 import { useGetLanguage } from "../../../../../react-query";
 import {
   GetActiveLiveQuizService,
+  GetLiveQuizResultsService,
   type LiveQuizHostGame,
 } from "../../../../../services/live-quiz";
 
 const INTRO_MS = 3000;
 const CLOSED_MS = 1200;
+/** Wait before an automatic Next that failed (timeout, server error) is sent again. */
+const RETRY_MS = 1000;
 
 /** One scene per step; open, closed and reveal share the question's scene. */
 function sceneOf(state: LiveState): string {
@@ -62,18 +72,28 @@ export default function LiveQuizHostPage({
   const lang = language.data ?? "en";
   const quizUrl = `/subject/${subjectId}/quiz/${assignmentId}`;
   const [game, setGame] = useState<LiveQuizHostGame | null>(null);
+  // A game that already reached its final screen is no longer "active": a
+  // reload shows its results from the results route, without a socket.
+  const [stored, setStored] = useState<(LastLiveGame & { final: LiveFinal }) | null>(null);
 
   useEffect(() => {
     let alive = true;
+    const leave = () => {
+      if (alive) router.replace(quizUrl);
+    };
     GetActiveLiveQuizService(assignmentId)
-      .then((found) => {
+      .then(async (found) => {
         if (!alive) return;
-        if (found) setGame(found);
-        else router.replace(quizUrl);
+        if (found) {
+          setGame(found);
+          return;
+        }
+        const last = readLastGame(assignmentId);
+        if (!last) return leave();
+        const results = await GetLiveQuizResultsService(last.gameId);
+        if (alive) setStored({ ...last, final: results });
       })
-      .catch(() => {
-        if (alive) router.replace(quizUrl);
-      });
+      .catch(leave);
     return () => {
       alive = false;
     };
@@ -82,6 +102,16 @@ export default function LiveQuizHostPage({
 
   const host = useLiveQuizHost(game?.hostTicket ?? null);
   const { state, status, players, reveal, final, offset, act, kick, setSound } = host;
+
+  // Remember this game for the reload fallback above.
+  const gameId = game?.gameId;
+  const stateTitle = state?.title;
+  const stateAccess = state?.settings.access;
+  useEffect(() => {
+    if (gameId && stateTitle !== undefined && stateAccess) {
+      writeLastGame(assignmentId, { gameId, title: stateTitle, access: stateAccess });
+    }
+  }, [assignmentId, gameId, stateTitle, stateAccess]);
 
   // Sound: the server's setting, shown at once when the teacher flips it.
   const [soundOn, setSoundOn] = useState(true);
@@ -113,6 +143,9 @@ export default function LiveQuizHostPage({
   // game on while it is paused: only Resume, Skip or End. ----
   const sentFor = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Bumped when an automatic Next failed for a reason other than 'phase', so
+  // the auto-next effects below run again for the same step.
+  const [retry, setRetry] = useState<{ key: string; n: number }>({ key: "", n: 0 });
   const stepPhase = state?.phase;
   const stepIndex = state?.questionIndex;
   const send = useCallback((action: "next" | "skip") => {
@@ -126,6 +159,12 @@ export default function LiveQuizHostPage({
         // click): nothing to retry. Anything else may be tried again.
         if (!ack.ok && ack.reason !== "phase" && sentFor.current === phaseKey) {
           sentFor.current = null;
+          if (action === "next") {
+            window.setTimeout(
+              () => setRetry((r) => ({ key: phaseKey, n: r.n + 1 })),
+              RETRY_MS,
+            );
+          }
         }
       })
       .finally(() => setBusy(false));
@@ -163,11 +202,13 @@ export default function LiveQuizHostPage({
   const phase = state?.phase;
   useEffect(() => {
     if (!connected || paused) return;
-    const wait = phase === "intro" ? INTRO_MS : phase === "closed" ? CLOSED_MS : null;
-    if (wait === null) return;
+    const base = phase === "intro" ? INTRO_MS : phase === "closed" ? CLOSED_MS : null;
+    if (base === null) return;
+    // A retry has already waited RETRY_MS: send at once.
+    const wait = retry.key === phaseKey ? 0 : base;
     const id = window.setTimeout(advance, wait);
     return () => window.clearTimeout(id);
-  }, [phase, phaseKey, connected, paused, advance]);
+  }, [phase, phaseKey, connected, paused, advance, retry]);
 
   // ---- Automatic Next: open closes 500 ms after 0 s (late grace, spec 6.2)
   // or at once when every player has answered (answeredCount === playerCount) ----
@@ -175,7 +216,7 @@ export default function LiveQuizHostPage({
   useEffect(() => {
     if (!isOpen || !connected || paused) return;
     if (state?.deadlineAt != null && (timeUp || everyoneAnswered)) advance();
-  }, [isOpen, connected, paused, timeUp, everyoneAnswered, advance, state?.deadlineAt]);
+  }, [isOpen, connected, paused, timeUp, everyoneAnswered, advance, state?.deadlineAt, retry]);
 
   // ---- Countdown ticks: one per second, three per second in the last 3 ----
   const lastTick = useRef<string | null>(null);
@@ -311,18 +352,60 @@ export default function LiveQuizHostPage({
 
   const endGame = async () => {
     if (!state) return;
-    const choice = await askEndGame(lang, state);
+    const choice = await askEndGame(lang, state, final);
     if (choice) await act("end", choice.save);
   };
 
-  const removePlayer = async (playerId: string) => {
-    const ack = await kick(playerId);
+  // Save at the final screen (design 6.5): ending from final with save:true
+  // writes the grades; the `final` event that follows says gradesSaved.
+  const [saving, setSaving] = useState(false);
+  const saveAtFinal = async () => {
+    setSaving(true);
+    const ack = await act("end", true);
+    setSaving(false);
+    if (!ack.ok) Swal.fire({ icon: "error", title: t.saveFailed(lang) });
+  };
+
+  // Removing a player is asked first: it bans them from the game and its grade.
+  const [kickTarget, setKickTarget] = useState<LivePlayer | null>(null);
+  const askKick = (playerId: string) => {
+    const p = players.find((x) => x.id === playerId);
+    if (p) setKickTarget(p);
+  };
+  const cancelKick = useCallback(() => setKickTarget(null), []);
+  const confirmKick = async () => {
+    const target = kickTarget;
+    setKickTarget(null);
+    if (!target) return;
+    const ack = await kick(target.id);
     if (!ack.ok) {
       Swal.fire({ icon: "error", title: t.kickFailed(lang) });
     }
   };
 
-  if (status === "gone") {
+  if (stored && !game) {
+    return (
+      <>
+        <Head>
+          <title>{`${t.playLive(lang)} · ${stored.title}`}</title>
+        </Head>
+        <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-primary-color bg-gradient-to-br from-icon-color/40 via-transparent to-white/15 px-4 py-6 font-Anuphan text-white sm:px-8">
+          <HostFinal
+            lang={lang}
+            title={stored.title}
+            final={stored.final}
+            access={stored.access}
+            subjectId={subjectId}
+            assignmentId={assignmentId}
+          />
+        </div>
+      </>
+    );
+  }
+
+  // Results already shown stay on screen when the server then closes the
+  // connection (an ended game's state is removed).
+  if (status === "gone" && !(final && state)) {
     return (
       <Centered>
         <p className="text-xl font-semibold">{t.connectionLost(lang)}</p>
@@ -357,7 +440,7 @@ export default function LiveQuizHostPage({
           token={game.token}
           players={players}
           starting={busy}
-          onKick={removePlayer}
+          onKick={askKick}
           onStart={() => {
             sfx.unlock();
             advance();
@@ -427,6 +510,8 @@ export default function LiveQuizHostPage({
           access={state.settings.access}
           subjectId={subjectId}
           assignmentId={assignmentId}
+          onSave={canSaveAtFinal(state, final) && connected ? () => void saveAtFinal() : undefined}
+          saving={saving}
         />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
@@ -459,10 +544,18 @@ export default function LiveQuizHostPage({
         onResume={() => void act("resume")}
         onEnd={() => void endGame()}
         players={players}
-        onKick={removePlayer}
+        onKick={askKick}
       >
         {scene}
       </HostStage>
+      {kickTarget && (
+        <KickConfirm
+          lang={lang}
+          name={kickTarget.name}
+          onConfirm={() => void confirmKick()}
+          onCancel={cancelKick}
+        />
+      )}
     </>
   );
 }

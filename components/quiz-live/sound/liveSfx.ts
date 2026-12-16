@@ -40,6 +40,10 @@ const MUSIC_ENDERS = new Set<LiveSound>([
 export function createLiveSfx() {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
+  // Music notes go through their own node, made per startMusic: stopMusic
+  // disconnects it, so the notes already scheduled ahead (LOOKAHEAD) are
+  // silenced at once instead of playing over the next cue.
+  let musicBus: GainNode | null = null;
   let enabled = true;
   let musicOn = false;
   let musicTimer: ReturnType<typeof setTimeout> | null = null;
@@ -88,8 +92,9 @@ export function createLiveSfx() {
     when = 0,
     slideTo: number | null = null,
     at?: number,
+    out: AudioNode | null = master,
   ) => {
-    if (!master) return;
+    if (!out) return;
     const t = at ?? c.currentTime + when;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -100,7 +105,7 @@ export function createLiveSfx() {
     g.gain.linearRampToValueAtTime(vol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g);
-    g.connect(master);
+    g.connect(out);
     o.start(t);
     o.stop(t + dur + 0.02);
   };
@@ -136,6 +141,14 @@ export function createLiveSfx() {
 
   const stopMusic = () => {
     musicOn = false;
+    if (musicBus) {
+      try {
+        musicBus.disconnect();
+      } catch {
+        // already disconnected
+      }
+      musicBus = null;
+    }
     if (musicTimer !== null) {
       clearTimeout(musicTimer);
       musicTimer = null;
@@ -144,15 +157,15 @@ export function createLiveSfx() {
 
   const pump = () => {
     musicTimer = null;
-    if (!musicOn || !ctx) return;
+    if (!musicOn || !ctx || !musicBus) return;
     // A throttled tab can hold the timer back while audio time runs on;
     // skip the missed notes rather than start them all at once.
     nextNoteAt = Math.max(nextNoteAt, ctx.currentTime + 0.05);
     while (nextNoteAt < ctx.currentTime + LOOKAHEAD) {
       const f = MUSIC_NOTES[noteIndex % 8];
-      tone(ctx, f, 0.22, "sine", MUSIC_GAIN, 0, null, nextNoteAt);
+      tone(ctx, f, 0.22, "sine", MUSIC_GAIN, 0, null, nextNoteAt, musicBus);
       if (noteIndex % 4 === 0) {
-        tone(ctx, f / 2, 0.4, "triangle", 0.1, 0, null, nextNoteAt);
+        tone(ctx, f / 2, 0.4, "triangle", 0.1, 0, null, nextNoteAt, musicBus);
       }
       noteIndex++;
       nextNoteAt += MUSIC_STEP;
@@ -164,7 +177,9 @@ export function createLiveSfx() {
     stopMusic();
     if (!enabled) return;
     const c = ensure();
-    if (!c) return;
+    if (!c || !master) return;
+    musicBus = c.createGain();
+    musicBus.connect(master);
     musicOn = true;
     noteIndex = 0;
     nextNoteAt = c.currentTime + 0.05;

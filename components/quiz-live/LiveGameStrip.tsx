@@ -1,5 +1,5 @@
 import Link from "next/link";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
@@ -7,8 +7,7 @@ import {
   GetActiveLiveQuizService,
   type LiveQuizHostGame,
 } from "../../services/live-quiz";
-import { askEndGame } from "./EndGameDialog";
-import { useLiveQuizHost } from "./useLiveQuizHost";
+import { useEndLiveGame } from "./useEndLiveGame";
 
 type Props = { lang: Language; assignmentId: string; subjectId: string };
 
@@ -18,7 +17,7 @@ type Props = { lang: Language; assignmentId: string; subjectId: string };
  */
 export default function LiveGameStrip({ lang, assignmentId, subjectId }: Props) {
   const [game, setGame] = useState<LiveQuizHostGame | null>(null);
-  const [ending, setEnding] = useState(false);
+  const ender = useEndLiveGame(lang);
 
   useEffect(() => {
     let alive = true;
@@ -33,32 +32,22 @@ export default function LiveGameStrip({ lang, assignmentId, subjectId }: Props) 
     };
   }, [assignmentId]);
 
-  // The socket opens only when the teacher presses End.
-  const host = useLiveQuizHost(ending && game ? game.hostTicket : null);
-  const handled = useRef(false);
-  useEffect(() => {
-    if (!ending || handled.current) return;
-    if (host.status === "gone") {
-      handled.current = true;
-      setEnding(false);
-      Swal.fire({ icon: "error", title: t.endFailed(lang) });
+  const endGame = async () => {
+    if (!game) return;
+    const result = await ender.end(game);
+    if (result === "ended") {
+      setGame(null);
       return;
     }
-    if (host.status !== "live" || !host.state) return;
-    handled.current = true;
-    (async () => {
-      const choice = await askEndGame(lang, host.state!);
-      if (!choice) {
-        setEnding(false);
-        return;
-      }
-      const ack = await host.act("end", choice.save);
-      if (ack.ok) setGame(null);
-      else Swal.fire({ icon: "error", title: t.endFailed(lang) });
-      setEnding(false);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ending, host.status, host.state]);
+    if (result === "gone") {
+      // The server closed the socket: the game may already be over. Ask
+      // again, so a game that is gone no longer shows Continue and End.
+      const found = await GetActiveLiveQuizService(assignmentId).catch(() => game);
+      setGame(found);
+      if (!found) return;
+    }
+    if (result !== "cancelled") Swal.fire({ icon: "error", title: t.endFailed(lang) });
+  };
 
   if (!game) return null;
 
@@ -67,6 +56,7 @@ export default function LiveGameStrip({ lang, assignmentId, subjectId }: Props) 
       role="status"
       className="flex flex-wrap items-center gap-3 border-b border-warning-color/30 bg-warning-color/10 px-4 py-2 font-Anuphan text-sm text-icon-color md:px-6"
     >
+      {ender.element}
       <span className="min-w-0 flex-1 font-semibold">{t.liveStillOpen(lang)}</span>
       <Link
         href={`/subject/${subjectId}/quiz/${assignmentId}/live`}
@@ -76,14 +66,11 @@ export default function LiveGameStrip({ lang, assignmentId, subjectId }: Props) 
       </Link>
       <button
         type="button"
-        disabled={ending}
-        onClick={() => {
-          handled.current = false;
-          setEnding(true);
-        }}
+        disabled={ender.ending}
+        onClick={() => void endGame()}
         className="rounded-xl border border-error-color px-4 py-1.5 font-semibold text-error-color hover:bg-error-color/10 disabled:opacity-50"
       >
-        {ending ? t.endingGame(lang) : t.endGame(lang)}
+        {ender.ending ? t.endingGame(lang) : t.endGame(lang)}
       </button>
     </div>
   );

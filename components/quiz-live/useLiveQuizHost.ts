@@ -16,6 +16,19 @@ type Status = "connecting" | "live" | "reconnecting" | "gone";
 
 const GONE: HostAck = { ok: false, reason: "gone" };
 
+/**
+ * The server also drops a socket when it hits an error while the socket
+ * connects (a failed Redis read), so a few server drops in a row are retried
+ * before the game counts as gone. A received state resets the count.
+ */
+export const MAX_SERVER_DROPS = 3;
+const SERVER_DROP_RETRY_MS = 1000;
+
+/** The live-quiz namespace URL; a trailing slash in the base would make it `//live-quiz`. */
+export function liveSocketUrl(base: string | undefined): string {
+  return `${(base ?? "").replace(/\/+$/, "")}/live-quiz`;
+}
+
 export function useLiveQuizHost(ticket: string | null): {
   status: Status;
   state: LiveState | null;
@@ -39,21 +52,37 @@ export function useLiveQuizHost(ticket: string | null): {
   useEffect(() => {
     if (!ticket) return;
     setStatus("connecting");
-    const socket = io(`${process.env.NEXT_PUBLIC_SERVER_URL}/live-quiz`, {
+    const socket = io(liveSocketUrl(process.env.NEXT_PUBLIC_SERVER_URL), {
       transports: ["websocket"],
       auth: { ticket },
     });
     socketRef.current = socket;
+    let serverDrops = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     socket.on("connect", () => setStatus("live"));
     socket.on("disconnect", (reason) => {
-      // The server closed it on purpose (bad or expired ticket, game over):
-      // reconnecting would not help.
-      setStatus(reason === "io server disconnect" ? "gone" : "reconnecting");
+      if (reason !== "io server disconnect") {
+        setStatus("reconnecting");
+        return;
+      }
+      // The server closed it: on purpose (bad or expired ticket, game over)
+      // or after an error. Try again a few times, then give up.
+      if (serverDrops >= MAX_SERVER_DROPS) {
+        setStatus("gone");
+        return;
+      }
+      serverDrops++;
+      setStatus("reconnecting");
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        socket.connect();
+      }, SERVER_DROP_RETRY_MS);
     });
     socket.on("connect_error", () => setStatus("reconnecting"));
 
     socket.on("state", (next: LiveState) => {
+      serverDrops = 0;
       setOffset(clockOffset(next.serverNow, Date.now()));
       setState(next);
       if (next.phase === "intro") setReveal(null);
@@ -63,6 +92,7 @@ export function useLiveQuizHost(ticket: string | null): {
     socket.on("final", (f: LiveFinal) => setFinal(f));
 
     return () => {
+      if (retryTimer !== null) clearTimeout(retryTimer);
       socket.removeAllListeners();
       socket.disconnect();
       socketRef.current = null;

@@ -82,7 +82,7 @@ export default function HostLobby({
                   onClick={() => onKick(p.id)}
                   aria-label={`${t.kick(lang)}: ${p.name}`}
                   title={t.kick(lang)}
-                  className="absolute -right-1 -top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-error-color text-white shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-color sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  className="absolute -right-1 -top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-error-color text-white shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-color transition-opacity focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                 >
                   <MdClose size={14} aria-hidden />
                 </button>

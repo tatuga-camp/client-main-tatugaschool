@@ -61,3 +61,12 @@ test("hiddenByLive is true for each hiding setting alone", () => {
 test("hiddenByLive is false when nothing hides", () => {
   assert.equal(hiddenByLive(quiz(), true), false);
 });
+
+test("createLiveError maps the server's create refusals and nothing else", async () => {
+  const { createLiveError } = await import("./liveSetup");
+  assert.equal(createLiveError({ statusCode: 400, message: "LIVE_QUIZ_EMPTY" }), "empty");
+  assert.equal(createLiveError({ statusCode: 400, message: "LIVE_NEEDS_PUBLISHED" }), "needs-published");
+  assert.equal(createLiveError({ statusCode: 409, message: "LIVE_ALREADY_RUNNING" }), "already-running");
+  assert.equal(createLiveError({ statusCode: 500, message: "Internal server error" }), null);
+  assert.equal(createLiveError(undefined), null);
+});

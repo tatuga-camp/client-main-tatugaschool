@@ -28,6 +28,7 @@ function stubAudio() {
   });
   const node = () => ({
     connect() {},
+    disconnect() {},
     start() {},
     stop() {},
     gain: param(),
@@ -83,7 +84,7 @@ test("ticks leave the music running; phase-ending cues stop it", () => {
 });
 
 function countingAudio() {
-  const stats = { osc: 0, now: 0, ctxs: 0 };
+  const stats = { osc: 0, now: 0, ctxs: 0, disconnects: 0 };
   const param = () => ({
     value: 0,
     setValueAtTime() {},
@@ -92,6 +93,9 @@ function countingAudio() {
   });
   const node = () => ({
     connect() {},
+    disconnect() {
+      stats.disconnects++;
+    },
     start() {},
     stop() {},
     gain: param(),
@@ -225,4 +229,24 @@ test("ticksFor handles fractions and negatives", () => {
   assert.equal(ticksFor(3.5), "tick");
   assert.equal(ticksFor(0.4), "tickFast");
   assert.equal(ticksFor(-1), null);
+});
+
+test("stopMusic silences the notes already scheduled ahead", () => {
+  const a = countingAudio();
+  const sfx = createLiveSfx();
+  try {
+    sfx.startMusic();
+    assert.equal(a.stats.disconnects, 0);
+    sfx.stopMusic();
+    // The music's own node is cut off, taking the ~0.6 s of queued notes with it.
+    assert.equal(a.stats.disconnects, 1);
+    sfx.play("timeUp");
+    // Cues still play after the music stopped.
+    assert.ok(a.stats.osc > 4);
+    sfx.stopMusic();
+    assert.equal(a.stats.disconnects, 1);
+  } finally {
+    sfx.close();
+    a.restore();
+  }
 });

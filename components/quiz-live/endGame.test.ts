@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { endPrompt, playedQuestions } from "./endGame";
-import type { LiveState } from "../../interfaces/LiveQuiz";
+import { canSaveAtFinal, endPrompt, playedQuestions } from "./endGame";
+import type { LiveFinal, LiveState } from "../../interfaces/LiveQuiz";
 
 function stateOf(
   phase: LiveState["phase"],
@@ -33,8 +33,34 @@ function stateOf(
   };
 }
 
-test("endPrompt is none at the final screen", () => {
-  assert.equal(endPrompt(stateOf("final"), 5), "none");
+const finalOf = (playedAll: boolean, gradesSaved: boolean): LiveFinal => ({
+  standings: [],
+  playedAll,
+  gradesSaved,
+});
+
+test("endPrompt is none at the final screen once the scores are saved", () => {
+  assert.equal(endPrompt(stateOf("final", "SUBJECT", 4), 5, finalOf(true, true)), "none");
+});
+
+test("endPrompt asks about saving at final when a question was skipped (design 6.5)", () => {
+  assert.equal(endPrompt(stateOf("final", "SUBJECT", 4), 5, finalOf(false, false)), "ask-save");
+});
+
+test("endPrompt asks about saving at final when the grade write failed", () => {
+  assert.equal(endPrompt(stateOf("final", "SUBJECT", 4), 5, finalOf(true, false)), "ask-save");
+});
+
+test("endPrompt is none at final for a PUBLIC game", () => {
+  assert.equal(endPrompt(stateOf("final", "PUBLIC", 4), 5, finalOf(false, false)), "none");
+});
+
+test("canSaveAtFinal: only a SUBJECT game at final with unsaved scores", () => {
+  assert.equal(canSaveAtFinal(stateOf("final", "SUBJECT", 4), finalOf(false, false)), true);
+  assert.equal(canSaveAtFinal(stateOf("final", "SUBJECT", 4), finalOf(true, true)), false);
+  assert.equal(canSaveAtFinal(stateOf("final", "PUBLIC", 4), finalOf(false, false)), false);
+  assert.equal(canSaveAtFinal(stateOf("ended", "SUBJECT", 4), finalOf(false, false)), false);
+  assert.equal(canSaveAtFinal(stateOf("final", "SUBJECT", 4), null), false);
 });
 
 test("endPrompt asks about saving a SUBJECT game ended early", () => {

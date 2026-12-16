@@ -13,6 +13,9 @@ type Props = {
   access: LiveAccess;
   subjectId: string;
   assignmentId: string;
+  /** Offered for a class game at final whose scores were not saved (design 6.5). */
+  onSave?: () => void;
+  saving?: boolean;
 };
 
 // Podium order on screen: 2nd, 1st, 3rd. Rise order: 3rd, 2nd, 1st.
@@ -65,7 +68,16 @@ function Step({
   );
 }
 
-export default function HostFinal({ lang, title, final, access, subjectId, assignmentId }: Props) {
+export default function HostFinal({
+  lang,
+  title,
+  final,
+  access,
+  subjectId,
+  assignmentId,
+  onSave,
+  saving = false,
+}: Props) {
   const reduceMotion = useReducedMotion() ?? false;
   const standings = final?.standings ?? [];
   const byPlace = (place: number) => standings.find((s) => s.place === place);
@@ -117,6 +129,16 @@ export default function HostFinal({ lang, title, final, access, subjectId, assig
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-3 pb-2">
+        {onSave && final && !final.gradesSaved && access === "SUBJECT" && (
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving}
+            className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-6 py-3 font-bold text-icon-color active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {saving ? t.savingScores(lang) : t.saveScores(lang)}
+          </button>
+        )}
         {final?.gradesSaved && access === "SUBJECT" && (
           <Link
             href={`/subject/${subjectId}?menu=Grade`}

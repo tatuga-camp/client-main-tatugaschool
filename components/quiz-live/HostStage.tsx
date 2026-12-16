@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   MdFullscreen,
   MdFullscreenExit,
@@ -15,6 +15,7 @@ import { FiUsers } from "react-icons/fi";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LivePlayer, LiveState } from "../../interfaces/LiveQuiz";
+import useClickOutside from "../../hook/useClickOutside";
 import { canPause, canSkip } from "./hostAction";
 
 type Props = {
@@ -83,11 +84,13 @@ export default function HostStage({
   children,
 }: Props) {
   const reduceMotion = useReducedMotion();
-  const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [sweep, setSweep] = useState(0);
   const firstScene = useRef(true);
+  const closeList = useCallback(() => setListOpen(false), []);
+  useClickOutside(listRef, closeList);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -107,7 +110,11 @@ export default function HostStage({
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     } else {
-      rootRef.current?.requestFullscreen?.().catch(() => {});
+      // The whole page, not the stage: element fullscreen draws only that
+      // element's subtree, which would hide the dialogs and the PDF viewer
+      // mounted on document.body. The stage is fixed inset-0, so it looks
+      // the same.
+      document.documentElement.requestFullscreen?.().catch(() => {});
     }
   };
 
@@ -116,7 +123,6 @@ export default function HostStage({
 
   return (
     <div
-      ref={rootRef}
       className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-primary-color bg-gradient-to-br from-icon-color/40 via-transparent to-white/15 font-Anuphan text-white"
     >
       <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
@@ -128,7 +134,7 @@ export default function HostStage({
           ) : (
             <b className="min-w-0 truncate text-lg">{state.title}</b>
           )}
-          <div className="relative">
+          <div ref={listRef} className="relative">
             <button
               type="button"
               onClick={(e) => {

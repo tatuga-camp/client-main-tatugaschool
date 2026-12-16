@@ -1,13 +1,18 @@
 import { useRouter } from "next/router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FiX } from "react-icons/fi";
 import Swal from "sweetalert2";
 import { quizLiveLanguage as t } from "../../data/languages";
 import { Assignment } from "../../interfaces";
 import type { LiveAccess, LiveSettings } from "../../interfaces/LiveQuiz";
-import { CreateLiveQuizService } from "../../services/live-quiz";
+import {
+  CreateLiveQuizService,
+  GetActiveLiveQuizService,
+} from "../../services/live-quiz";
 import LoadingSpinner from "../common/LoadingSpinner";
 import {
+  createLiveError,
+  CreateLiveError,
   DEFAULT_LIVE_SETTINGS,
   hiddenByLive,
   LIVE_SECONDS,
@@ -15,6 +20,7 @@ import {
   PlayLiveBlock,
 } from "./liveSetup";
 import type { Language } from "../../interfaces";
+import { useEndLiveGame } from "./useEndLiveGame";
 
 type Props = {
   assignment: Assignment;
@@ -36,6 +42,17 @@ export function blockText(block: PlayLiveBlock, lang: Language): string {
       return t.blockArchived(lang);
     case "generating":
       return t.blockGenerating(lang);
+  }
+}
+
+export function createErrorText(kind: CreateLiveError, lang: Language): string {
+  switch (kind) {
+    case "empty":
+      return t.blockEmpty(lang);
+    case "needs-published":
+      return t.blockNeedsPublished(lang);
+    case "already-running":
+      return t.alreadyStarting(lang);
   }
 }
 
@@ -145,20 +162,72 @@ export default function LiveSetupSheet({
       assignment.allowStudentViewScore ?? true,
     );
 
+  const ender = useEndLiveGame(lang);
+  const liveUrl = `/subject/${subjectId}/quiz/${assignment.id}/live`;
+
+  // Closing is ignored while a request or a dialog is running: the sheet
+  // would otherwise vanish and still navigate afterwards.
+  const close = () => {
+    if (!busy) onClose();
+  };
+  useEffect(() => {
+    if (busy) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy, onClose]);
+
+  /**
+   * Design 6.5: a new game ends an open one "the same way" first, with
+   * Continue or End and the save question. True when a new game may start;
+   * false when the teacher continued the old one or backed out.
+   */
+  const clearOldGame = async (): Promise<boolean> => {
+    const old = await GetActiveLiveQuizService(assignment.id);
+    if (!old) return true;
+    const answer = await Swal.fire({
+      title: t.liveStillOpen(lang),
+      text: t.oldGameOpenText(lang),
+      showDenyButton: true,
+      showCancelButton: true,
+      confirmButtonText: t.continueGame(lang),
+      denyButtonText: t.endOldGame(lang),
+      cancelButtonText: t.cancel(lang),
+      // SweetAlert needs hex: primary-color and error-color from tailwind.config.ts.
+      confirmButtonColor: "#2C7CD1",
+      denyButtonColor: "#F04438",
+    });
+    if (answer.isConfirmed) {
+      await router.push(liveUrl);
+      return false;
+    }
+    if (!answer.isDenied) return false;
+    const result = await ender.end(old);
+    if (result === "ended") return true;
+    if (result === "gone" && !(await GetActiveLiveQuizService(assignment.id))) return true;
+    if (result !== "cancelled") Swal.fire({ icon: "error", title: t.endFailed(lang) });
+    return false;
+  };
+
   const open = async () => {
     if (block || busy) return;
     setBusy(true);
     try {
+      if (!(await clearOldGame())) {
+        setBusy(false);
+        return;
+      }
       await CreateLiveQuizService({ assignmentId: assignment.id, settings });
-      await router.push(
-        `/subject/${subjectId}/quiz/${assignment.id}/live`,
-      );
-    } catch (error: any) {
+      await router.push(liveUrl);
+    } catch (error: unknown) {
       setBusy(false);
+      const kind = createLiveError(error);
       Swal.fire({
         icon: "error",
         title: t.createFailed(lang),
-        text: typeof error?.message === "string" ? error.message : undefined,
+        text: kind ? createErrorText(kind, lang) : undefined,
       });
     }
   };
@@ -172,7 +241,7 @@ export default function LiveSetupSheet({
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 font-Anuphan sm:items-center sm:p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) close();
       }}
     >
       <div
@@ -192,9 +261,10 @@ export default function LiveSetupSheet({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
+            disabled={busy}
             aria-label={t.sheetClose(lang)}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-icon-color/60 hover:bg-gray-100"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-icon-color/60 hover:bg-gray-100 disabled:opacity-40"
           >
             <FiX />
           </button>
@@ -287,6 +357,7 @@ export default function LiveSetupSheet({
         </div>
 
         <div className="border-t border-gray-100 px-5 py-4">
+          {ender.element}
           <button
             type="button"
             onClick={open}

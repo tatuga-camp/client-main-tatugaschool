@@ -309,3 +309,23 @@ test("HostFinal says whether scores reached the Grade table, and links to it onl
   assert.ok(!pub.includes("menu=Grade"));
   assert.ok(pub.includes("P4"));
 });
+
+test("HostFinal offers Save only for an unsaved class game when the page passes onSave", async () => {
+  const { default: HostFinal } = await import("./HostFinal");
+  const mk = (access: "SUBJECT" | "PUBLIC", gradesSaved: boolean, onSave?: () => void) =>
+    renderToStaticMarkup(
+      <HostFinal
+        lang="en"
+        title="Quiz"
+        final={{ standings: [], playedAll: false, gradesSaved }}
+        access={access}
+        subjectId="sub1"
+        assignmentId="as1"
+        onSave={onSave}
+      />,
+    );
+  assert.ok(mk("SUBJECT", false, noop).includes(t.saveScores("en")));
+  assert.ok(!mk("SUBJECT", false).includes(t.saveScores("en")));
+  assert.ok(!mk("SUBJECT", true, noop).includes(t.saveScores("en")));
+  assert.ok(!mk("PUBLIC", false, noop).includes(t.saveScores("en")));
+});

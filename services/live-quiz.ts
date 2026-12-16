@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from "axios";
-import type { LiveSettings, LiveState } from "../interfaces/LiveQuiz";
+import type { LiveFinal, LiveSettings, LiveState } from "../interfaces/LiveQuiz";
 import createAxiosInstance from "./api-service";
 
 const axiosInstance = createAxiosInstance();
@@ -38,4 +38,12 @@ export async function GetActiveLiveQuizService(assignmentId: string) {
   });
   // An empty body (no running game) arrives as "" from the server.
   return data || null;
+}
+
+/** Final results of a game that has ended (design 8.1). */
+export function GetLiveQuizResultsService(gameId: string) {
+  return call<LiveFinal>({
+    method: "GET",
+    url: `/v1/live-quiz/${gameId}/results`,
+  });
 }

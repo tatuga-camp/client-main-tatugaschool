@@ -187,4 +187,40 @@ export const quizLiveLanguage = {
   endingGame: (l: Language) => pick(l, "Ending...", "กำลังจบเกม..."),
   endFailed: (l: Language) =>
     pick(l, "Could not end the game", "จบเกมไม่สำเร็จ"),
+  endSaveQuestionFinal: (l: Language) =>
+    pick(
+      l,
+      "Save these scores to the Grade table? Skipped questions count as zero.",
+      "บันทึกคะแนนนี้ลงตารางคะแนนไหม ข้อที่ข้ามไปจะนับเป็นศูนย์",
+    ),
+  saveScores: (l: Language) =>
+    pick(l, "Save scores to the Grade table", "บันทึกคะแนนลงตารางคะแนน"),
+  savingScores: (l: Language) => pick(l, "Saving...", "กำลังบันทึก..."),
+  saveFailed: (l: Language) =>
+    pick(l, "Could not save the scores", "บันทึกคะแนนไม่สำเร็จ"),
+  oldGameOpenText: (l: Language) =>
+    pick(
+      l,
+      "Continue that game, or end it before starting a new one.",
+      "เล่นเกมนั้นต่อ หรือจบเกมนั้นก่อนเริ่มเกมใหม่",
+    ),
+  endOldGame: (l: Language) => pick(l, "End the old game", "จบเกมเดิม"),
+  alreadyStarting: (l: Language) =>
+    pick(
+      l,
+      "A live game of this quiz is already starting. Try again in a moment.",
+      "มีเกมสดของแบบทดสอบนี้กำลังเริ่มอยู่ ลองใหม่อีกครั้งในอีกสักครู่",
+    ),
+  editLockedByLive: (l: Language) =>
+    pick(
+      l,
+      "A live game of this quiz is open. End it to edit the questions.",
+      "มีเกมสดของแบบทดสอบนี้เปิดอยู่ จบเกมก่อนจึงจะแก้ไขคำถามได้",
+    ),
+  kickConfirm: (l: Language, name: string) =>
+    pick(
+      l,
+      `Remove ${name} from the game? They cannot join again and get no grade from this game.`,
+      `นำ ${name} ออกจากเกมใช่ไหม ผู้เล่นจะเข้าร่วมอีกไม่ได้และไม่ได้คะแนนจากเกมนี้`,
+    ),
 };
