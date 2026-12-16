@@ -5,7 +5,7 @@ import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LiveQuestion, LiveReveal } from "../../interfaces/LiveQuiz";
 import { choiceStyle } from "./choiceStyle";
-import { ChoiceLabel } from "./HostQuestion";
+import { ChoiceLabel, HostPrompt } from "./HostQuestion";
 import NextButton from "./NextButton";
 
 type Props = {
@@ -31,7 +31,7 @@ export default function HostReveal({ lang, question, reveal, onNext, busy }: Pro
         </span>
       </div>
       <div className="max-h-[22vh] overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-white px-5 py-3 text-center text-xl font-bold text-icon-color sm:text-2xl">
-        {question.prompt}
+        <HostPrompt question={question} />
       </div>
 
       {question.type === "FILL_BLANK" ? (

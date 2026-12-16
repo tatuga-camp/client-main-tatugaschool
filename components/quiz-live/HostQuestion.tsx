@@ -5,6 +5,7 @@ import { MdClose, MdPictureAsPdf } from "react-icons/md";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LiveChoice, LiveQuestion } from "../../interfaces/LiveQuiz";
+import { promptSegments } from "../../utils/quizDraft";
 import { choiceStyle } from "./choiceStyle";
 
 const PdfViewerSheet = dynamic(() => import("../quiz/PdfViewerSheet"), {
@@ -34,6 +35,37 @@ export function ChoiceLabel({ choice }: { choice: LiveChoice }) {
       )}
       <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{choice.text}</span>
     </span>
+  );
+}
+
+/**
+ * The question text. A fill-in prompt carries its blanks as {{id}} tokens;
+ * each one is drawn as a numbered gap, numbered by first appearance, so gap n
+ * is the phone's "Blank n" box and the reveal's "Blank n" row.
+ */
+export function HostPrompt({ question }: { question: LiveQuestion }) {
+  if (question.type !== "FILL_BLANK") return <>{question.prompt}</>;
+  const numbers = new Map<string, number>();
+  return (
+    <>
+      {promptSegments(question.prompt).map((segment, i) => {
+        if (segment.kind === "text") return <span key={i}>{segment.text}</span>;
+        let n = numbers.get(segment.blankId);
+        if (n === undefined) {
+          n = numbers.size + 1;
+          numbers.set(segment.blankId, n);
+        }
+        return (
+          <span
+            key={i}
+            className="mx-1 inline-flex items-baseline gap-1 rounded-lg bg-primary-color/10 px-2 text-primary-color"
+          >
+            <span className="text-[0.6em]">({n})</span>
+            <span aria-hidden>____</span>
+          </span>
+        );
+      })}
+    </>
   );
 }
 
@@ -138,7 +170,7 @@ export default function HostQuestion({
             transition={{ duration: 0.55, times: [0, 0.7, 1] }}
             className="max-h-[30vh] overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-white px-5 py-4 text-center text-2xl font-bold text-icon-color sm:text-3xl"
           >
-            {question.prompt}
+            <HostPrompt question={question} />
           </motion.div>
 
           <div className="flex items-center gap-3 text-2xl font-bold">

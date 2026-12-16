@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canSaveAtFinal, endPrompt, playedQuestions } from "./endGame";
+import { canSaveAtFinal, endPrompt, playedQuestions, readyToAskEnd } from "./endGame";
 import type { LiveFinal, LiveState } from "../../interfaces/LiveQuiz";
 
 function stateOf(
@@ -86,4 +86,12 @@ test("playedQuestions counts revealed questions", () => {
   assert.equal(playedQuestions(stateOf("reveal", "SUBJECT", 2)), 3);
   assert.equal(playedQuestions(stateOf("board", "SUBJECT", 2)), 3);
   assert.equal(playedQuestions(stateOf("intro", "SUBJECT", 0)), 0);
+});
+
+test("readyToAskEnd waits for `final` at the final screen (it arrives after state)", () => {
+  assert.equal(readyToAskEnd(null, null), false);
+  assert.equal(readyToAskEnd(stateOf("final", "SUBJECT", 4), null), false);
+  assert.equal(readyToAskEnd(stateOf("final", "SUBJECT", 4), finalOf(true, true)), true);
+  assert.equal(readyToAskEnd(stateOf("open", "SUBJECT", 2), null), true);
+  assert.equal(readyToAskEnd(stateOf("lobby"), null), true);
 });

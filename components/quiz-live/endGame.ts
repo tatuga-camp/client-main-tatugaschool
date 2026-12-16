@@ -44,3 +44,13 @@ export function playedQuestions(s: LiveState): number {
     ? s.questionIndex + 1
     : s.questionIndex;
 }
+
+/**
+ * Whether the end question can be asked yet. At final the server sends
+ * `final` (with gradesSaved) just after `state`; asking before it lands would
+ * offer to save scores that are already saved.
+ */
+export function readyToAskEnd(s: LiveState | null, final: LiveFinal | null): boolean {
+  if (!s) return false;
+  return s.phase !== "final" || final !== null;
+}

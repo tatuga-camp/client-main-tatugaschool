@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { Language } from "../../interfaces";
 import type { LiveQuizHostGame } from "../../services/live-quiz";
 import { askEndGame } from "./EndGameDialog";
+import { readyToAskEnd } from "./endGame";
 import { useLiveQuizHost } from "./useLiveQuizHost";
 
 /**
@@ -36,16 +37,18 @@ function Ender({
       return;
     }
     if (host.status !== "live" || !host.state) return;
+    if (!readyToAskEnd(host.state, host.final)) return;
     handled.current = true;
     const state = host.state;
+    const final = host.final;
     (async () => {
-      const choice = await askEndGame(lang, state, host.final);
+      const choice = await askEndGame(lang, state, final);
       if (!choice) return onDone("cancelled");
       const ack = await host.act("end", choice.save);
       onDone(ack.ok ? "ended" : "failed");
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [host.status, host.state]);
+  }, [host.status, host.state, host.final]);
 
   return null;
 }

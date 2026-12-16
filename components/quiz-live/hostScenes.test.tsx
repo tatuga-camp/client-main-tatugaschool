@@ -116,6 +116,49 @@ test("HostQuestion: fill-in shows one box per blank and no choices", () => {
   assert.deepEqual(letters(html), []);
 });
 
+test("HostQuestion: a fill-in prompt draws its {{id}} tokens as gaps numbered by first appearance", () => {
+  const prompt = "She {{b2}} in Bangkok, {{a1}} there, and {{b2}} again.";
+  const fill = question({ type: "FILL_BLANK", prompt, choices: [], blankCount: 2 });
+  const open = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={fill}
+      answeredCount={0}
+      playerCount={1}
+      remainingMs={1000}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  const reveal = renderToStaticMarkup(
+    <HostReveal lang="en" question={fill} reveal={null} onNext={noop} busy={false} />,
+  );
+  for (const html of [open, reveal]) {
+    assert.ok(!html.includes("{{"), "no raw blank token on the projector");
+    assert.deepEqual(
+      [...html.matchAll(/>\((\d+)\)</g)].map((m) => m[1]),
+      ["1", "2", "1"],
+    );
+    assert.ok(html.includes("She "));
+    assert.ok(html.includes(" again."));
+  }
+});
+
+test("HostQuestion: a choice prompt with braces is shown as written", () => {
+  const html = renderToStaticMarkup(
+    <HostQuestion
+      lang="en"
+      question={question({ prompt: "Is {{x}} a set?" })}
+      answeredCount={0}
+      playerCount={1}
+      remainingMs={1000}
+      totalMs={20000}
+      closed={false}
+    />,
+  );
+  assert.ok(html.includes("Is {{x}} a set?"));
+});
+
 test("HostQuestion: a PDF is a button, a picture sits beside the question", () => {
   const pdf = renderToStaticMarkup(
     <HostQuestion
