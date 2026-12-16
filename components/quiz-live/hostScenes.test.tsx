@@ -281,3 +281,31 @@ test("HostLobby shows the code as 482 913 and Start waits for a player", async (
   assert.ok(one.includes(`${t.kick("th")}: นิดา`));
   assert.doesNotMatch(one, /disabled=""[^>]*>เริ่ม/);
 });
+
+test("HostFinal says whether scores reached the Grade table, and links to it only when saved", async () => {
+  const { default: HostFinal } = await import("./HostFinal");
+  const st = (n: number): LiveStanding => ({
+    playerId: `p${n}`, name: `P${n}`, photo: "", gameScore: 100 - n, place: n, placeChange: 0,
+  });
+  const mk = (access: "SUBJECT" | "PUBLIC", gradesSaved: boolean) =>
+    renderToStaticMarkup(
+      <HostFinal
+        lang="en"
+        title="Quiz"
+        final={{ standings: [st(1), st(2), st(3), st(4)], playedAll: true, gradesSaved }}
+        access={access}
+        subjectId="sub1"
+        assignmentId="as1"
+      />,
+    );
+  const saved = mk("SUBJECT", true);
+  assert.ok(saved.includes("Scores were saved to the Grade table"));
+  assert.ok(saved.includes("/subject/sub1?menu=Grade"));
+  const notSaved = mk("SUBJECT", false);
+  assert.ok(notSaved.includes("Scores were not saved"));
+  assert.ok(!notSaved.includes("menu=Grade"));
+  const pub = mk("PUBLIC", false);
+  assert.ok(pub.includes("Public game: scores are not saved to the Grade table"));
+  assert.ok(!pub.includes("menu=Grade"));
+  assert.ok(pub.includes("P4"));
+});
