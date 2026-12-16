@@ -30,6 +30,7 @@ const state = (phase: LivePhase, paused = false): LiveState => ({
   answeredCount: 0,
   paused,
   hostConnected: true,
+  waitingCount: 0,
 });
 
 const render = (s: LiveState) =>

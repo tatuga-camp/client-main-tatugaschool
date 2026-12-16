@@ -47,11 +47,16 @@ test("graceOver waits 500 ms past the deadline on the server clock", () => {
   assert.equal(graceOver(null, 600, 9000), false);
 });
 
-test("everyoneAnswered compares answers with every player in the game", () => {
-  assert.equal(everyoneAnswered(3, 3), true);
-  assert.equal(everyoneAnswered(3, 2), false);
+test("everyoneAnswered waits only for connected players with no answer", () => {
+  // (waitingCount, answeredCount)
+  assert.equal(everyoneAnswered(0, 3), true);
+  assert.equal(everyoneAnswered(1, 2), false);
+  // Nobody has answered (or every phone has dropped): the timer decides.
   assert.equal(everyoneAnswered(0, 0), false);
-  // 30 players, 3 answered then locked their phones (27 connected), 24 of the
-  // 27 connected have answered: answeredCount is 27 but 3 are still thinking.
-  assert.equal(everyoneAnswered(30, 27), false);
+  // 30 players, 1 phone dropped without answering, the other 29 answered:
+  // the dropped phone no longer holds the question open.
+  assert.equal(everyoneAnswered(0, 29), true);
+  // 30 players, 3 answered then locked their phones, 24 of the 27 still
+  // connected have answered: 3 connected players are still thinking.
+  assert.equal(everyoneAnswered(3, 27), false);
 });

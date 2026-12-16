@@ -30,6 +30,7 @@ function stateOf(
     answeredCount: 0,
     paused: false,
     hostConnected: true,
+    waitingCount: 0,
   };
 }
 

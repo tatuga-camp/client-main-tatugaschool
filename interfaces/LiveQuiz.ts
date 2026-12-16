@@ -20,6 +20,7 @@ export type LiveState = {
   question: LiveQuestion | null;    // null in lobby, final, ended
   openedAt: number | null; deadlineAt: number | null; serverNow: number;   // epoch ms
   playerCount: number; answeredCount: number; paused: boolean; hostConnected: boolean;
+  waitingCount: number;             // connected players (not removed) with no answer to the current question yet
 };
 export type LiveStanding = { playerId: string; name: string; photo: string; gameScore: number; place: number; placeChange: number };
 export type LiveReveal = {
@@ -27,6 +28,11 @@ export type LiveReveal = {
   choiceCounts: number[]; top: LiveStanding[];        // top 5
 };
 export type LiveLast = { questionIndex: number; correct: boolean; fraction: number; gamePoints: number; basePoints: number; speedPoints: number };
+/**
+ * nextName/gapToNext: for place 2 and below, the player just above and how far
+ * behind them; for the leader, the player just below and how far ahead of them.
+ * The gap is never negative; both are null only when nobody else is playing.
+ */
 export type LiveYou = {
   playerId: string; name: string; photo: string; gameScore: number; place: number;
   gapToNext: number | null; nextName: string | null; last: LiveLast | null; answeredCurrent: boolean;

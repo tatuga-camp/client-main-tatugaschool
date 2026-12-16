@@ -32,15 +32,14 @@ export function graceOver(
 }
 
 /**
- * Every player has answered the current question (plan T4: `answeredCount ===
- * playerCount`). Both numbers come from `state`, so they count the same group:
- * `answeredCount` keeps answers from players who answered and then dropped, so
- * comparing it with the connected players only would close the question while
- * connected players are still thinking. When someone is away without
- * answering, this stays false and the timer closes the question instead.
+ * Every connected player has answered the current question (design 6.2), so
+ * the question can close early. Both numbers come from the server's `state`:
+ * `waitingCount` is the connected, not-removed players with no answer yet, so
+ * a phone that dropped never holds the question open. At least one answer is
+ * needed, so a room whose phones have all dropped waits for the timer.
  */
-export function everyoneAnswered(playerCount: number, answeredCount: number): boolean {
-  return playerCount > 0 && answeredCount >= playerCount;
+export function everyoneAnswered(waitingCount: number, answeredCount: number): boolean {
+  return waitingCount === 0 && answeredCount > 0;
 }
 
 /** Players present in both lists whose place changed. */

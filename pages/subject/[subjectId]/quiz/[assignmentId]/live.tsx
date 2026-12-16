@@ -211,8 +211,8 @@ export default function LiveQuizHostPage({
   }, [phase, phaseKey, connected, paused, advance, retry]);
 
   // ---- Automatic Next: open closes 500 ms after 0 s (late grace, spec 6.2)
-  // or at once when every player has answered (answeredCount === playerCount) ----
-  const everyoneAnswered = !!state && allAnswered(state.playerCount, state.answeredCount);
+  // or at once when every connected player has answered (waitingCount === 0) ----
+  const everyoneAnswered = !!state && allAnswered(state.waitingCount, state.answeredCount);
   useEffect(() => {
     if (!isOpen || !connected || paused) return;
     if (state?.deadlineAt != null && (timeUp || everyoneAnswered)) advance();
