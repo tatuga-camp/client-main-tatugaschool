@@ -145,6 +145,9 @@ export function createLiveSfx() {
   const pump = () => {
     musicTimer = null;
     if (!musicOn || !ctx) return;
+    // A throttled tab can hold the timer back while audio time runs on;
+    // skip the missed notes rather than start them all at once.
+    nextNoteAt = Math.max(nextNoteAt, ctx.currentTime + 0.05);
     while (nextNoteAt < ctx.currentTime + LOOKAHEAD) {
       const f = MUSIC_NOTES[noteIndex % 8];
       tone(ctx, f, 0.22, "sine", MUSIC_GAIN, 0, null, nextNoteAt);

@@ -172,6 +172,24 @@ test("music is scheduled ahead on audio time (about 0.6s of notes at once)", () 
   }
 });
 
+test("a late pump (throttled tab) resyncs instead of bursting missed notes", async () => {
+  const a = countingAudio();
+  const sfx = createLiveSfx();
+  try {
+    sfx.startMusic();
+    assert.equal(a.stats.osc, 4);
+    a.stats.now = 60; // a minute passed with the pump timer held back
+    await new Promise((r) => setTimeout(r, 260));
+    // From 60.05 to 60.6 only notes 60.05, 60.31, 60.57 fit, plus at most
+    // one bass note: far from the ~288 a catch-up would schedule.
+    const added = a.stats.osc - 4;
+    assert.ok(added >= 3 && added <= 4, `scheduled ${added} oscillators`);
+  } finally {
+    sfx.close();
+    a.restore();
+  }
+});
+
 test("stopMusic then startMusic restarts cleanly; close stops music", () => {
   const a = countingAudio();
   const sfx = createLiveSfx();
