@@ -8,12 +8,14 @@ import type { LiveQuestion } from "../../interfaces/LiveQuiz";
 type Props = {
   lang: Language;
   question: LiveQuestion;
+  /** The game is paused: the clip pauses with it. */
+  paused: boolean;
   /** The clip ended or the teacher tapped Start answering. */
   onDone: () => void;
 };
 
 /** A video or sound clip plays first; answering starts when it ends. */
-export default function HostWatch({ lang, question, onDone }: Props) {
+export default function HostWatch({ lang, question, paused, onDone }: Props) {
   const reduceMotion = useReducedMotion();
   const mediaRef = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const attachment = question.attachment;
@@ -24,6 +26,29 @@ export default function HostWatch({ lang, question, onDone }: Props) {
     // browser refuses, the controls are there.
     mediaRef.current?.play().catch(() => {});
   }, []);
+
+  // Pause holds the clip too. On resume it plays on; if it ended during the
+  // pause (when Next could not be sent), answering starts now.
+  const wasPlaying = useRef(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    const media = mediaRef.current;
+    if (!media) return;
+    if (paused) {
+      wasPlaying.current = !media.paused && !media.ended;
+      media.pause();
+      return;
+    }
+    if (media.ended) onDoneRef.current();
+    else if (wasPlaying.current) media.play().catch(() => {});
+    wasPlaying.current = false;
+  }, [paused]);
 
   const playAgain = () => {
     const media = mediaRef.current;

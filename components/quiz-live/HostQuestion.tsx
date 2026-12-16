@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import React, { useState } from "react";
-import { MdClose, MdPictureAsPdf } from "react-icons/md";
+import { MdClose, MdPictureAsPdf, MdReplay } from "react-icons/md";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LiveChoice, LiveQuestion } from "../../interfaces/LiveQuiz";
@@ -21,6 +21,8 @@ type Props = {
   totalMs: number;
   /** Time's up: choices shake once and freeze. */
   closed: boolean;
+  /** A replayed clip opened (true) or closed (false): game music pauses meanwhile. */
+  onClip?: (open: boolean) => void;
 };
 
 export function ChoiceLabel({ choice }: { choice: LiveChoice }) {
@@ -69,12 +71,73 @@ export function HostPrompt({ question }: { question: LiveQuestion }) {
   );
 }
 
-/** The picture beside the question, or a PDF button. Click the picture to fill the stage. */
-export function QuestionMedia({ lang, question }: { lang: Language; question: LiveQuestion }) {
+/**
+ * The picture beside the question, a PDF button, or Play again for a video or
+ * sound clip (design 6.2: the teacher can replay a clip). Click the picture to
+ * fill the stage; a replayed clip plays over the stage with a close button.
+ */
+export function QuestionMedia({
+  lang,
+  question,
+  onClip,
+}: {
+  lang: Language;
+  question: LiveQuestion;
+  onClip?: (open: boolean) => void;
+}) {
   const [zoom, setZoom] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [replay, setReplayState] = useState(false);
+  const setReplay = (open: boolean) => {
+    setReplayState(open);
+    onClip?.(open);
+  };
   const a = question.attachment;
   if (!a) return null;
+  if (a.kind === "VIDEO" || a.kind === "AUDIO") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setReplay(true)}
+          className="flex items-center justify-center gap-2 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 font-bold hover:bg-white/25"
+        >
+          <MdReplay size={22} aria-hidden />
+          <span className="min-w-0 truncate">{t.playAgain(lang)}</span>
+        </button>
+        {replay && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-icon-color/90 p-6">
+            <button
+              type="button"
+              aria-label={t.closeClip(lang)}
+              onClick={() => setReplay(false)}
+              className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-2xl text-white"
+            >
+              <MdClose />
+            </button>
+            {a.kind === "VIDEO" ? (
+              <video
+                src={a.url}
+                controls
+                autoPlay
+                playsInline
+                controlsList="nodownload"
+                className="max-h-full max-w-full rounded-2xl border-[3px] border-white bg-icon-color object-contain"
+              />
+            ) : (
+              <audio
+                src={a.url}
+                controls
+                autoPlay
+                controlsList="nodownload"
+                className="w-full max-w-xl"
+              />
+            )}
+          </div>
+        )}
+      </>
+    );
+  }
   if (a.kind === "IMAGE") {
     return (
       <>
@@ -138,12 +201,13 @@ export default function HostQuestion({
   remainingMs,
   totalMs,
   closed,
+  onClip,
 }: Props) {
   const reduceMotion = useReducedMotion();
   const seconds = Math.ceil(remainingMs / 1000);
   const urgent = !closed && seconds <= 3;
   const share = totalMs > 0 ? Math.min(1, remainingMs / totalMs) : 0;
-  const media = question.attachment && (question.attachment.kind === "IMAGE" || question.attachment.kind === "PDF");
+  const media = !!question.attachment;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
@@ -156,7 +220,7 @@ export default function HostQuestion({
       <div className={media ? "grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "flex flex-col"}>
         {media && (
           <div className="flex flex-col justify-center">
-            <QuestionMedia lang={lang} question={question} />
+            <QuestionMedia lang={lang} question={question} onClip={onClip} />
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-3">

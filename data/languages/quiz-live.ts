@@ -109,10 +109,6 @@ export const quizLiveLanguage = {
   kick: (l: Language) => pick(l, "Remove player", "นำผู้เล่นออก"),
   endConfirmTitle: (l: Language) =>
     pick(l, "End the game now?", "จบเกมตอนนี้ใช่ไหม"),
-  endConfirmSave: (l: Language) =>
-    pick(l, "End and save scores", "จบและบันทึกคะแนน"),
-  endConfirmDiscard: (l: Language) =>
-    pick(l, "End without saving", "จบโดยไม่บันทึก"),
 
   loadingGame: (l: Language) =>
     pick(l, "Loading the game...", "กำลังโหลดเกม..."),
@@ -123,6 +119,7 @@ export const quizLiveLanguage = {
   openPdf: (l: Language) => pick(l, "Open the PDF", "เปิด PDF"),
   zoomPicture: (l: Language) => pick(l, "Show the picture large", "ขยายรูป"),
   closePicture: (l: Language) => pick(l, "Close the picture", "ปิดรูป"),
+  closeClip: (l: Language) => pick(l, "Close the clip", "ปิดคลิป"),
   typeOnPhones: (l: Language, n: number) =>
     pick(
       l,
@@ -163,8 +160,6 @@ export const quizLiveLanguage = {
     ),
   openGrades: (l: Language) => pick(l, "Open the Grade table", "เปิดตารางคะแนน"),
   backToQuiz: (l: Language) => pick(l, "Back to the quiz", "กลับไปที่แบบทดสอบ"),
-  resumeGame: (l: Language) =>
-    pick(l, "A live game is running. Resume it", "มีเกมสดที่กำลังเล่นอยู่ เล่นต่อ"),
   endSaveQuestion: (l: Language, played: number, total: number) =>
     pick(
       l,
@@ -187,6 +182,10 @@ export const quizLiveLanguage = {
   endingGame: (l: Language) => pick(l, "Ending...", "กำลังจบเกม..."),
   endFailed: (l: Language) =>
     pick(l, "Could not end the game", "จบเกมไม่สำเร็จ"),
+  pauseFailed: (l: Language) =>
+    pick(l, "Could not pause the game", "หยุดเกมชั่วคราวไม่สำเร็จ"),
+  resumeFailed: (l: Language) =>
+    pick(l, "Could not resume the game", "เล่นเกมต่อไม่สำเร็จ"),
   endSaveQuestionFinal: (l: Language) =>
     pick(
       l,

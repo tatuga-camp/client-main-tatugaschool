@@ -54,3 +54,12 @@ export function readyToAskEnd(s: LiveState | null, final: LiveFinal | null): boo
   if (!s) return false;
   return s.phase !== "final" || final !== null;
 }
+
+/**
+ * Whether a game found by the `active` route still needs Continue or End. The
+ * route also returns a game sitting on its final screen (kept until the host
+ * ends it or it expires); that game is over, and a new one may start.
+ */
+export function gameStillOpen(s: Pick<LiveState, "phase">): boolean {
+  return s.phase !== "final" && s.phase !== "ended";
+}

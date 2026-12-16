@@ -7,9 +7,16 @@ import {
   GetActiveLiveQuizService,
   type LiveQuizHostGame,
 } from "../../services/live-quiz";
+import { gameStillOpen } from "./endGame";
 import { useEndLiveGame } from "./useEndLiveGame";
 
 type Props = { lang: Language; assignmentId: string; subjectId: string };
+
+/** The active game, unless it is already on its final screen (it is over). */
+async function findOpenGame(assignmentId: string): Promise<LiveQuizHostGame | null> {
+  const found = await GetActiveLiveQuizService(assignmentId);
+  return found && gameStillOpen(found.state) ? found : null;
+}
 
 /**
  * Shown on the quiz editor while a live game of this quiz is still open:
@@ -22,7 +29,7 @@ export default function LiveGameStrip({ lang, assignmentId, subjectId }: Props) 
   useEffect(() => {
     let alive = true;
     setGame(null);
-    GetActiveLiveQuizService(assignmentId)
+    findOpenGame(assignmentId)
       .then((found) => {
         if (alive) setGame(found);
       })
@@ -42,7 +49,7 @@ export default function LiveGameStrip({ lang, assignmentId, subjectId }: Props) 
     if (result === "gone") {
       // The server closed the socket: the game may already be over. Ask
       // again, so a game that is gone no longer shows Continue and End.
-      const found = await GetActiveLiveQuizService(assignmentId).catch(() => game);
+      const found = await findOpenGame(assignmentId).catch(() => game);
       setGame(found);
       if (!found) return;
     }

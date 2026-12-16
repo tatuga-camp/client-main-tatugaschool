@@ -1,4 +1,5 @@
 import type {
+  HostAck,
   HostAction,
   HostActionMsg,
   LivePhase,
@@ -42,4 +43,15 @@ export function canPause(phase: LivePhase): boolean {
 /** While paused only Resume (or Skip / End) moves the game: no Next of any kind. */
 export function canSendNext(state: { paused: boolean } | null): boolean {
   return !!state && !state.paused;
+}
+
+/**
+ * What the screen does after the ack of a Next or Skip. 'phase' usually means
+ * the game already moved on, but the server also answers it when the game did
+ * not move (rate limit, Start just after the last player left): 'recheck'
+ * means "allow sending again if the step is still the same a moment later".
+ */
+export function afterAck(ack: HostAck): "done" | "recheck" | "retry" {
+  if (ack.ok) return "done";
+  return ack.reason === "phase" ? "recheck" : "retry";
 }

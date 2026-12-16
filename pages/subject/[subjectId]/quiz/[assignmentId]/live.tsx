@@ -15,7 +15,7 @@ import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
 import { canSaveAtFinal } from "../../../../../components/quiz-live/endGame";
-import { canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
+import { afterAck, canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
 import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
 import {
   type LastLiveGame,
@@ -43,6 +43,12 @@ const INTRO_MS = 3000;
 const CLOSED_MS = 1200;
 /** Wait before an automatic Next that failed (timeout, server error) is sent again. */
 const RETRY_MS = 1000;
+/**
+ * After a 'phase' refusal, how long the step may stay the same before this
+ * screen may send for it again (the refusal was a rate limit, or Start just
+ * after the last player left, not a game that moved on).
+ */
+const PHASE_RECHECK_MS = 1000;
 
 /** One scene per step; open, closed and reveal share the question's scene. */
 function sceneOf(state: LiveState): string {
@@ -72,8 +78,8 @@ export default function LiveQuizHostPage({
   const lang = language.data ?? "en";
   const quizUrl = `/subject/${subjectId}/quiz/${assignmentId}`;
   const [game, setGame] = useState<LiveQuizHostGame | null>(null);
-  // A game that already reached its final screen is no longer "active": a
-  // reload shows its results from the results route, without a socket.
+  // The results of this assignment's last game, read from the results route
+  // without a socket when `active` finds no game (it was ended, or expired).
   const [stored, setStored] = useState<(LastLiveGame & { final: LiveFinal }) | null>(null);
 
   useEffect(() => {
@@ -148,24 +154,33 @@ export default function LiveQuizHostPage({
   const [retry, setRetry] = useState<{ key: string; n: number }>({ key: "", n: 0 });
   const stepPhase = state?.phase;
   const stepIndex = state?.questionIndex;
+  const currentKey = useRef(phaseKey);
+  currentKey.current = phaseKey;
   const send = useCallback((action: "next" | "skip") => {
     if (!phaseKey || stepPhase === undefined || stepIndex === undefined) return;
     if (sentFor.current === phaseKey) return;
     sentFor.current = phaseKey;
     setBusy(true);
+    // Bumping `retry` reruns the auto-next effects for this step.
+    const bumpRetry = () => setRetry((r) => ({ key: phaseKey, n: r.n + 1 }));
     act(action, undefined, { phase: stepPhase, questionIndex: stepIndex })
       .then((ack) => {
-        // "phase" means the game already moved on (another tab, a double
-        // click): nothing to retry. Anything else may be tried again.
-        if (!ack.ok && ack.reason !== "phase" && sentFor.current === phaseKey) {
+        const next = afterAck(ack);
+        if (next === "done" || sentFor.current !== phaseKey) return;
+        if (next === "retry") {
+          // Timeout or server error: send again after a short wait.
           sentFor.current = null;
-          if (action === "next") {
-            window.setTimeout(
-              () => setRetry((r) => ({ key: phaseKey, n: r.n + 1 })),
-              RETRY_MS,
-            );
-          }
+          if (action === "next") window.setTimeout(bumpRetry, RETRY_MS);
+          return;
         }
+        // "phase" usually means the game already moved on (another tab, a
+        // double click). If the step is still the same a moment later it was
+        // a refusal instead (rate limit, no players left): allow sending again.
+        window.setTimeout(() => {
+          if (sentFor.current !== phaseKey || currentKey.current !== phaseKey) return;
+          sentFor.current = null;
+          if (action === "next") bumpRetry();
+        }, PHASE_RECHECK_MS);
       })
       .finally(() => setBusy(false));
   }, [act, phaseKey, stepPhase, stepIndex]);
@@ -318,6 +333,15 @@ export default function LiveQuizHostPage({
     }
   }, [players, phase, sfx]);
 
+  // A clip replayed during the question pauses the game music (design 6.3).
+  const onClip = useCallback(
+    (open: boolean) => {
+      if (open) sfx.stopMusic();
+      else if (isOpen && soundOn && !paused && !sfx.isMusicPlaying()) sfx.startMusic();
+    },
+    [sfx, isOpen, soundOn, paused],
+  );
+
   const onSlide = useCallback(
     (moved: number) => {
       for (let i = 0; i < moved; i++) window.setTimeout(() => sfx.play("swish"), i * 90);
@@ -353,7 +377,19 @@ export default function LiveQuizHostPage({
   const endGame = async () => {
     if (!state) return;
     const choice = await askEndGame(lang, state, final);
-    if (choice) await act("end", choice.save);
+    if (!choice) return;
+    const ack = await act("end", choice.save);
+    if (!ack.ok) Swal.fire({ icon: "error", title: t.endFailed(lang) });
+  };
+  // Pause and Resume tell the teacher when the server did not take them.
+  const pauseOrResume = async (action: "pause" | "resume") => {
+    const ack = await act(action);
+    if (!ack.ok) {
+      Swal.fire({
+        icon: "error",
+        title: action === "pause" ? t.pauseFailed(lang) : t.resumeFailed(lang),
+      });
+    }
   };
 
   // Save at the final screen (design 6.5): ending from final with save:true
@@ -459,7 +495,7 @@ export default function LiveQuizHostPage({
       );
       break;
     case "watch":
-      if (q) scene = <HostWatch lang={lang} question={q} onDone={advance} />;
+      if (q) scene = <HostWatch lang={lang} question={q} paused={paused} onDone={advance} />;
       break;
     case "open":
     case "closed":
@@ -473,6 +509,7 @@ export default function LiveQuizHostPage({
             remainingMs={state.phase === "open" ? left : 0}
             totalMs={totalMs}
             closed={state.phase === "closed"}
+            onClip={onClip}
           />
         );
       break;
@@ -539,9 +576,9 @@ export default function LiveQuizHostPage({
         sceneKey={sceneKey}
         soundOn={soundOn}
         onToggleSound={toggleSound}
-        onPause={() => void act("pause")}
+        onPause={() => void pauseOrResume("pause")}
         onSkip={skip}
-        onResume={() => void act("resume")}
+        onResume={() => void pauseOrResume("resume")}
         onEnd={() => void endGame()}
         players={players}
         onKick={askKick}

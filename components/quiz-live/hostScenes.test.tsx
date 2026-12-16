@@ -271,6 +271,7 @@ test("HostWatch plays a video with Start answering and Play again", () => {
       question={question({
         attachment: { url: "https://x/v.mp4", name: "v.mp4", kind: "VIDEO", mimeType: "video/mp4" },
       })}
+      paused={false}
       onDone={noop}
     />,
   );
@@ -281,9 +282,43 @@ test("HostWatch plays a video with Start answering and Play again", () => {
 
 test("HostWatch with no attachment left still offers Start answering", () => {
   const html = renderToStaticMarkup(
-    <HostWatch lang="en" question={question({ attachment: null })} onDone={noop} />,
+    <HostWatch lang="en" question={question({ attachment: null })} paused={false} onDone={noop} />,
   );
   assert.ok(html.includes(t.startAnswering("en")));
+});
+
+test("HostQuestion offers Play again for a video or sound clip, not for a picture", () => {
+  const render = (kind: "VIDEO" | "AUDIO" | "IMAGE") =>
+    renderToStaticMarkup(
+      <HostQuestion
+        lang="en"
+        question={question({
+          attachment: { url: "https://x/f", name: "f", kind, mimeType: "x/y" },
+        })}
+        answeredCount={0}
+        playerCount={3}
+        remainingMs={20000}
+        totalMs={20000}
+        closed={false}
+      />,
+    );
+  assert.ok(render("VIDEO").includes(t.playAgain("en")));
+  assert.ok(render("AUDIO").includes(t.playAgain("en")));
+  assert.ok(!render("IMAGE").includes(t.playAgain("en")));
+});
+
+test("HostWatch takes a paused flag", () => {
+  const html = renderToStaticMarkup(
+    <HostWatch
+      lang="en"
+      question={question({
+        attachment: { url: "https://x/a.mp3", name: "a.mp3", kind: "AUDIO", mimeType: "audio/mpeg" },
+      })}
+      paused
+      onDone={noop}
+    />,
+  );
+  assert.ok(html.includes("<audio"));
 });
 
 test("every quiz-live string has English and Thai text", () => {

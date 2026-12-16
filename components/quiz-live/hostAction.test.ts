@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canPause, canSendNext, canSkip, hostActionMsg } from "./hostAction";
+import { afterAck, canPause, canSendNext, canSkip, hostActionMsg } from "./hostAction";
 import type { LivePhase } from "../../interfaces/LiveQuiz";
 
 test("next and skip carry the step they were sent from, so a second tab's late next is refused", () => {
@@ -36,4 +36,13 @@ test("no next while paused", () => {
   assert.equal(canSendNext({ paused: true }), false);
   assert.equal(canSendNext({ paused: false }), true);
   assert.equal(canSendNext(null), false);
+});
+
+test("afterAck: ok is done, 'phase' is checked again later, anything else is retried", () => {
+  assert.equal(afterAck({ ok: true }), "done");
+  // 'phase' also comes back when the game did not move (rate limit, the last
+  // player left the lobby): the page checks again whether the step changed.
+  assert.equal(afterAck({ ok: false, reason: "phase" }), "recheck");
+  assert.equal(afterAck({ ok: false, reason: "gone" }), "retry");
+  assert.equal(afterAck({ ok: false, reason: "not-host" }), "retry");
 });

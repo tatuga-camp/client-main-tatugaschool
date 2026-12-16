@@ -12,6 +12,9 @@ import { useLiveQuizHost } from "./useLiveQuizHost";
  */
 export type EndLiveResult = "ended" | "cancelled" | "failed" | "gone";
 
+/** How long to wait for the game's state before reporting 'failed'. */
+const END_CONNECT_TIMEOUT_MS = 10_000;
+
 /**
  * Opens a host socket for one game, asks how to end it (askEndGame, with the
  * save question of design 6.5) and ends it. Mounted fresh per request, so it
@@ -28,6 +31,18 @@ function Ender({
 }) {
   const host = useLiveQuizHost(game.hostTicket);
   const handled = useRef(false);
+
+  // A socket that never connects (server down, network drop) stays
+  // 'reconnecting': give up after a while so the caller unlocks.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (handled.current) return;
+      handled.current = true;
+      onDone("failed");
+    }, END_CONNECT_TIMEOUT_MS);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (handled.current) return;

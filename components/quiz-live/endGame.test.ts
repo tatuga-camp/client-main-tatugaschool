@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canSaveAtFinal, endPrompt, playedQuestions, readyToAskEnd } from "./endGame";
+import { canSaveAtFinal, endPrompt, gameStillOpen, playedQuestions, readyToAskEnd } from "./endGame";
 import type { LiveFinal, LiveState } from "../../interfaces/LiveQuiz";
 
 function stateOf(
@@ -94,4 +94,12 @@ test("readyToAskEnd waits for `final` at the final screen (it arrives after stat
   assert.equal(readyToAskEnd(stateOf("final", "SUBJECT", 4), finalOf(true, true)), true);
   assert.equal(readyToAskEnd(stateOf("open", "SUBJECT", 2), null), true);
   assert.equal(readyToAskEnd(stateOf("lobby"), null), true);
+});
+
+test("gameStillOpen: a game on its final screen or ended is not still open", () => {
+  assert.equal(gameStillOpen(stateOf("final", "SUBJECT", 4)), false);
+  assert.equal(gameStillOpen(stateOf("ended", "SUBJECT", 4)), false);
+  for (const phase of ["lobby", "intro", "watch", "open", "closed", "reveal", "board"] as const) {
+    assert.equal(gameStillOpen(stateOf(phase)), true, phase);
+  }
 });

@@ -20,6 +20,7 @@ import {
   PlayLiveBlock,
 } from "./liveSetup";
 import type { Language } from "../../interfaces";
+import { gameStillOpen } from "./endGame";
 import { useEndLiveGame } from "./useEndLiveGame";
 
 type Props = {
@@ -186,7 +187,9 @@ export default function LiveSetupSheet({
    */
   const clearOldGame = async (): Promise<boolean> => {
     const old = await GetActiveLiveQuizService(assignment.id);
-    if (!old) return true;
+    // A game on its final screen is over: creating leaves it alone and the
+    // new game becomes the active one.
+    if (!old || !gameStillOpen(old.state)) return true;
     const answer = await Swal.fire({
       title: t.liveStillOpen(lang),
       text: t.oldGameOpenText(lang),
@@ -206,7 +209,10 @@ export default function LiveSetupSheet({
     if (!answer.isDenied) return false;
     const result = await ender.end(old);
     if (result === "ended") return true;
-    if (result === "gone" && !(await GetActiveLiveQuizService(assignment.id))) return true;
+    if (result === "gone") {
+      const still = await GetActiveLiveQuizService(assignment.id);
+      if (!still || !gameStillOpen(still.state)) return true;
+    }
     if (result !== "cancelled") Swal.fire({ icon: "error", title: t.endFailed(lang) });
     return false;
   };
