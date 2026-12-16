@@ -22,7 +22,10 @@ const GONE: HostAck = { ok: false, reason: "gone" };
  * before the game counts as gone. A received state resets the count.
  */
 export const MAX_SERVER_DROPS = 3;
-const SERVER_DROP_RETRY_MS = 1000;
+export const SERVER_DROP_RETRY_MS = 1000;
+
+/** Handshake failures before the first connect, before the host gives up. */
+export const MAX_FIRST_CONNECT_ERRORS = 5;
 
 /** The live-quiz namespace URL; a trailing slash in the base would make it `//live-quiz`. */
 export function liveSocketUrl(base: string | undefined): string {
@@ -60,7 +63,17 @@ export function useLiveQuizHost(ticket: string | null): {
     let serverDrops = 0;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-    socket.on("connect", () => setStatus("live"));
+    let connectedOnce = false;
+    let firstConnectErrors = 0;
+    // A state read on another server instance just before a phase move can
+    // arrive after the newer one; showing it would put the screen back a step
+    // whose Next was already sent. Equal seq repeats the same phase.
+    let lastSeq = -Infinity;
+
+    socket.on("connect", () => {
+      connectedOnce = true;
+      setStatus("live");
+    });
     socket.on("disconnect", (reason) => {
       if (reason !== "io server disconnect") {
         setStatus("reconnecting");
@@ -79,9 +92,24 @@ export function useLiveQuizHost(ticket: string | null): {
         socket.connect();
       }, SERVER_DROP_RETRY_MS);
     });
-    socket.on("connect_error", () => setStatus("reconnecting"));
+    socket.on("connect_error", () => {
+      // Not retrying (a handshake refusal), or a handshake that keeps failing
+      // before the first connect (server down, origin check refusing us):
+      // stop and show "connection lost" instead of loading forever.
+      if (
+        !socket.active ||
+        (!connectedOnce && ++firstConnectErrors >= MAX_FIRST_CONNECT_ERRORS)
+      ) {
+        socket.disconnect();
+        setStatus("gone");
+        return;
+      }
+      setStatus("reconnecting");
+    });
 
     socket.on("state", (next: LiveState) => {
+      if (next.seq < lastSeq) return;
+      lastSeq = next.seq;
       serverDrops = 0;
       setOffset(clockOffset(next.serverNow, Date.now()));
       setState(next);

@@ -31,6 +31,7 @@ function stateOf(
     paused: false,
     hostConnected: true,
     waitingCount: 0,
+    seq: 1,
   };
 }
 

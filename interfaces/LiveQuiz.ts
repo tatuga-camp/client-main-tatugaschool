@@ -21,6 +21,7 @@ export type LiveState = {
   openedAt: number | null; deadlineAt: number | null; serverNow: number;   // epoch ms
   playerCount: number; answeredCount: number; paused: boolean; hostConnected: boolean;
   waitingCount: number;             // connected players (not removed) with no answer to the current question yet
+  seq: number;                      // grows with every phase move or meta change; drop a state whose seq is lower than the last one shown
 };
 export type LiveStanding = { playerId: string; name: string; photo: string; gameScore: number; place: number; placeChange: number };
 export type LiveReveal = {
