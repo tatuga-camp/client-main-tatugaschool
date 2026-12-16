@@ -8,7 +8,7 @@ import {
   placeMoves,
   remainingMs,
 } from "./liveClock";
-import type { LivePlayer, LiveStanding } from "../../interfaces/LiveQuiz";
+import type { LiveStanding } from "../../interfaces/LiveQuiz";
 
 const s = (playerId: string, place: number): LiveStanding => ({
   playerId, name: playerId, photo: "", gameScore: 0, place, placeChange: 0,
@@ -47,14 +47,11 @@ test("graceOver waits 500 ms past the deadline on the server clock", () => {
   assert.equal(graceOver(null, 600, 9000), false);
 });
 
-const p = (id: string, connected: boolean): LivePlayer => ({
-  id, name: id, photo: "", kind: "phone", connected,
-});
-
-test("everyoneAnswered counts connected players only", () => {
-  const players = [p("a", true), p("b", true), p("c", false)];
-  assert.equal(everyoneAnswered(players, 2), true);
-  assert.equal(everyoneAnswered(players, 1), false);
-  assert.equal(everyoneAnswered([p("a", false)], 0), false);
-  assert.equal(everyoneAnswered([], 0), false);
+test("everyoneAnswered compares answers with every player in the game", () => {
+  assert.equal(everyoneAnswered(3, 3), true);
+  assert.equal(everyoneAnswered(3, 2), false);
+  assert.equal(everyoneAnswered(0, 0), false);
+  // 30 players, 3 answered then locked their phones (27 connected), 24 of the
+  // 27 connected have answered: answeredCount is 27 but 3 are still thinking.
+  assert.equal(everyoneAnswered(30, 27), false);
 });

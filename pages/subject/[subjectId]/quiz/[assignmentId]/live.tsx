@@ -14,7 +14,7 @@ import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
 import {
-  everyoneAnswered as allConnectedAnswered,
+  everyoneAnswered as allAnswered,
   graceOver,
   remainingMs,
 } from "../../../../../components/quiz-live/liveClock";
@@ -154,8 +154,8 @@ export default function LiveQuizHostPage({
   }, [phase, phaseKey, connected, paused, advance]);
 
   // ---- Automatic Next: open closes 500 ms after 0 s (late grace, spec 6.2)
-  // or at once when every connected player has answered ----
-  const everyoneAnswered = !!state && allConnectedAnswered(players, state.answeredCount);
+  // or at once when every player has answered (answeredCount === playerCount) ----
+  const everyoneAnswered = !!state && allAnswered(state.playerCount, state.answeredCount);
   useEffect(() => {
     if (!isOpen || !connected || paused) return;
     if (state?.deadlineAt != null && (timeUp || everyoneAnswered)) advance();

@@ -1,4 +1,4 @@
-import type { LivePlayer, LiveStanding } from "../../interfaces/LiveQuiz";
+import type { LiveStanding } from "../../interfaces/LiveQuiz";
 
 /** serverNow - clientNow: add it to a client time to get server time. */
 export function clockOffset(serverNow: number, clientNow: number): number {
@@ -31,10 +31,16 @@ export function graceOver(
   return clientNow + offset - deadlineAt >= LIVE_LATE_GRACE_MS;
 }
 
-/** Every connected player has answered (and at least one is connected). */
-export function everyoneAnswered(players: LivePlayer[], answeredCount: number): boolean {
-  const connected = players.filter((p) => p.connected).length;
-  return connected > 0 && answeredCount >= connected;
+/**
+ * Every player has answered the current question (plan T4: `answeredCount ===
+ * playerCount`). Both numbers come from `state`, so they count the same group:
+ * `answeredCount` keeps answers from players who answered and then dropped, so
+ * comparing it with the connected players only would close the question while
+ * connected players are still thinking. When someone is away without
+ * answering, this stays false and the timer closes the question instead.
+ */
+export function everyoneAnswered(playerCount: number, answeredCount: number): boolean {
+  return playerCount > 0 && answeredCount >= playerCount;
 }
 
 /** Players present in both lists whose place changed. */
