@@ -29,6 +29,14 @@ const MUSIC_STEP = 0.26; // seconds per note
 const MUSIC_GAIN = 0.12;
 const LOOKAHEAD = 0.6; // seconds scheduled ahead
 
+const MUSIC_ENDERS = new Set<LiveSound>([
+  "whoosh",
+  "timeUp",
+  "right",
+  "wrong",
+  "fanfare",
+]);
+
 export function createLiveSfx() {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
@@ -164,8 +172,8 @@ export function createLiveSfx() {
     if (!enabled) return;
     const c = ensure();
     if (!c) return;
-    // A clip always cuts the music.
-    stopMusic();
+    // Ticks run together with the music; only phase-ending cues cut it.
+    if (MUSIC_ENDERS.has(s)) stopMusic();
     switch (s) {
       case "join":
         tone(c, 520 + step * 60, 0.12, "sine", 0.5, 0, 900 + step * 60);
@@ -221,6 +229,7 @@ export function createLiveSfx() {
     play,
     startMusic,
     stopMusic,
+    isMusicPlaying: () => musicOn,
     setEnabled: (on: boolean) => {
       enabled = on;
       if (!on) stopMusic();
