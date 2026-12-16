@@ -44,7 +44,11 @@ function TopButton({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={(e) => {
+        // Drop focus so the space bar goes back to moving the game on.
+        e.currentTarget.blur();
+        onClick();
+      }}
       disabled={disabled}
       aria-label={label}
       title={label}
@@ -102,7 +106,7 @@ export default function HostStage({
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-gradient-to-br from-primary-color-focus via-primary-color to-secondary-color font-Anuphan text-white"
+      className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-primary-color bg-gradient-to-br from-icon-color/40 via-transparent to-white/15 font-Anuphan text-white"
     >
       <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -188,7 +192,7 @@ export default function HostStage({
               <button
                 type="button"
                 onClick={onResume}
-                className="rounded-2xl border-b-4 border-[#d9aa00] bg-warning-color px-8 py-3 text-xl font-bold text-icon-color active:translate-y-0.5 active:border-b-2"
+                className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-8 py-3 text-xl font-bold text-icon-color active:translate-y-0.5 active:border-b-2"
               >
                 {t.resume(lang)}
               </button>

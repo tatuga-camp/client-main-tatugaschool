@@ -18,7 +18,7 @@ export default function NextButton({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className="rounded-2xl border-b-4 border-[#d9aa00] bg-warning-color px-10 py-3 text-xl font-bold text-icon-color active:translate-y-0.5 active:border-b-2 disabled:opacity-50"
+        className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-10 py-3 text-xl font-bold text-icon-color active:translate-y-0.5 active:border-b-2 disabled:opacity-50"
       >
         {t.next(lang)}
       </button>

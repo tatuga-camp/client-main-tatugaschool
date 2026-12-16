@@ -13,7 +13,11 @@ import HostQuestion from "../../../../../components/quiz-live/HostQuestion";
 import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
-import { remainingMs } from "../../../../../components/quiz-live/liveClock";
+import {
+  everyoneAnswered as allConnectedAnswered,
+  graceOver,
+  remainingMs,
+} from "../../../../../components/quiz-live/liveClock";
 import { ticksFor } from "../../../../../components/quiz-live/sound/liveSfx";
 import { useLiveSound } from "../../../../../components/quiz-live/sound/useLiveSound";
 import { useLiveQuizHost } from "../../../../../components/quiz-live/useLiveQuizHost";
@@ -130,7 +134,10 @@ export default function LiveQuizHostPage({
   }, [isOpen]);
   // Read the clock at render time: `now` only drives the re-render, and is
   // stale for the first render of a new question.
-  const left = state && isOpen ? remainingMs(state.deadlineAt, offset, Math.max(now, Date.now())) : 0;
+  const clientNow = Math.max(now, Date.now());
+  const left = state && isOpen ? remainingMs(state.deadlineAt, offset, clientNow) : 0;
+  // The screen shows 0 during the late grace; answers still count meanwhile.
+  const timeUp = !!state && isOpen && graceOver(state.deadlineAt, offset, clientNow);
   const totalMs =
     state?.openedAt != null && state.deadlineAt != null
       ? state.deadlineAt - state.openedAt
@@ -146,13 +153,13 @@ export default function LiveQuizHostPage({
     return () => window.clearTimeout(id);
   }, [phase, phaseKey, connected, paused, advance]);
 
-  // ---- Automatic Next: open closes at 0 s or when everyone answered ----
-  const everyoneAnswered =
-    !!state && state.playerCount > 0 && state.answeredCount >= state.playerCount;
+  // ---- Automatic Next: open closes 500 ms after 0 s (late grace, spec 6.2)
+  // or at once when every connected player has answered ----
+  const everyoneAnswered = !!state && allConnectedAnswered(players, state.answeredCount);
   useEffect(() => {
     if (!isOpen || !connected || paused) return;
-    if (state?.deadlineAt != null && (left <= 0 || everyoneAnswered)) advance();
-  }, [isOpen, connected, paused, left, everyoneAnswered, advance, state?.deadlineAt]);
+    if (state?.deadlineAt != null && (timeUp || everyoneAnswered)) advance();
+  }, [isOpen, connected, paused, timeUp, everyoneAnswered, advance, state?.deadlineAt]);
 
   // ---- Countdown ticks: one per second, three per second in the last 3 ----
   const lastTick = useRef<string | null>(null);
@@ -191,8 +198,6 @@ export default function LiveQuizHostPage({
     switch (phase) {
       case "intro":
         sfx.stopMusic();
-        [0, 900, 1800].forEach((ms) => later(() => sfx.play("beep"), ms));
-        later(() => sfx.play("go"), 2700);
         break;
       case "watch":
         // Game music pauses while a clip plays.
@@ -222,12 +227,22 @@ export default function LiveQuizHostPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phaseKey, sfx]);
 
-  // Pause stops the music; resuming an open question brings it back.
+  // The 3-2-1 beeps follow the on-screen countdown: a pause stops them and a
+  // resume starts the countdown over, as the auto-next wait does.
+  useEffect(() => {
+    if (phase !== "intro" || paused) return;
+    const timers = [0, 900, 1800].map((ms) => window.setTimeout(() => sfx.play("beep"), ms));
+    timers.push(window.setTimeout(() => sfx.play("go"), 2700));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [phaseKey, phase, paused, sfx]);
+
+  // Pause stops the music; resuming an open question, or turning sound back
+  // on during one, brings it back.
   useEffect(() => {
     if (paused) sfx.stopMusic();
-    else if (isOpen && !sfx.isMusicPlaying()) sfx.startMusic();
+    else if (isOpen && soundOn && !sfx.isMusicPlaying()) sfx.startMusic();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paused]);
+  }, [paused, soundOn]);
 
   // A soft pop for each player who joins the lobby, higher each time.
   const seenPlayers = useRef<Set<string> | null>(null);
@@ -288,6 +303,7 @@ export default function LiveQuizHostPage({
       confirmButtonText: subjectGame ? t.endConfirmSave(lang) : t.endGame(lang),
       denyButtonText: t.endConfirmDiscard(lang),
       cancelButtonText: t.cancel(lang),
+      // SweetAlert needs hex: primary-color and error-color from tailwind.config.ts.
       confirmButtonColor: "#2C7CD1",
       denyButtonColor: "#F04438",
     });
@@ -301,7 +317,7 @@ export default function LiveQuizHostPage({
         <p className="text-xl font-semibold">{t.connectionLost(lang)}</p>
         <Link
           href={quizUrl}
-          className="rounded-2xl border-b-4 border-[#d9aa00] bg-warning-color px-6 py-3 font-bold text-icon-color"
+          className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-6 py-3 font-bold text-icon-color"
         >
           {t.backToQuiz(lang)}
         </Link>
@@ -343,6 +359,7 @@ export default function LiveQuizHostPage({
           lang={lang}
           questionNumber={state.questionIndex + 1}
           questionCount={state.questionCount}
+          paused={paused}
         />
       );
       break;
@@ -437,7 +454,7 @@ export default function LiveQuizHostPage({
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-primary-color-focus via-primary-color to-secondary-color p-6 text-center font-Anuphan text-white">
+    <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-primary-color bg-gradient-to-br from-icon-color/40 via-transparent to-white/15 p-6 text-center font-Anuphan text-white">
       {children}
     </div>
   );

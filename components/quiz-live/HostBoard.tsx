@@ -40,7 +40,8 @@ export default function HostBoard({ lang, questionNumber, top, onNext, busy, onS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [before, top]);
 
-  const rows = settled
+  // Reduce motion: no slide, the settled order straight away.
+  const rows = settled || reduceMotion
     ? [...top].sort((a, b) => a.place - b.place)
     : [...before].sort((a, b) => a.place - b.place);
   const shown = new Map(top.map((s) => [s.playerId, s]));
@@ -71,11 +72,11 @@ export default function HostBoard({ lang, questionNumber, top, onNext, busy, onS
             return (
               <motion.li
                 key={row.playerId}
-                layout
+                layout={!reduceMotion}
                 transition={{ type: "spring", stiffness: 260, damping: 18 }}
                 className="flex items-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-lg font-bold text-icon-color sm:text-xl"
               >
-                <span className="w-7 shrink-0 text-icon-color/50">{settled ? now.place : i + 1}</span>
+                <span className="w-7 shrink-0 text-icon-color/50">{settled || reduceMotion ? now.place : i + 1}</span>
                 <motion.span
                   animate={hop ? { y: [0, -16, -6, 0] } : { y: 0 }}
                   transition={hop ? { duration: 0.7, repeat: Infinity, ease: "easeInOut" } : undefined}

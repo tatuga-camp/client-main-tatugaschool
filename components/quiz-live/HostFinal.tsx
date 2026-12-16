@@ -116,7 +116,7 @@ export default function HostFinal({ lang, title, final, access, subjectId, assig
         {final?.gradesSaved && access === "SUBJECT" && (
           <Link
             href={`/subject/${subjectId}?menu=Grade`}
-            className="rounded-2xl border-b-4 border-[#d9aa00] bg-warning-color px-6 py-3 font-bold text-icon-color"
+            className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-6 py-3 font-bold text-icon-color"
           >
             {t.openGrades(lang)}
           </Link>

@@ -62,7 +62,10 @@ export default function HostReveal({ lang, question, reveal, onNext, busy }: Pro
                 key={i}
                 initial={false}
                 animate={
-                  right
+                  // Until the answer arrives, nothing is dimmed.
+                  !reveal
+                    ? { opacity: 1, scale: 1 }
+                    : right
                     ? reduceMotion
                       ? { opacity: 1 }
                       : { opacity: 1, scale: [1, 1.06, 1] }

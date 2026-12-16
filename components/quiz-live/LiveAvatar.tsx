@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { useReducedMotion } from "framer-motion";
 import React from "react";
 import { mascotForPhoto } from "../../utils/mascot";
 import MascotAvatar from "../student/MascotAvatar";
@@ -16,10 +17,11 @@ type Props = {
  * photo students stay still.
  */
 export default function LiveAvatar({ photo, name, id, mood, size }: Props) {
+  const reduceMotion = useReducedMotion();
   const clips = mascotForPhoto(photo);
   return (
     <span
-      className="relative block shrink-0 overflow-hidden rounded-full border-2 border-white bg-[#dfe9f8]"
+      className="relative block shrink-0 overflow-hidden rounded-full border-2 border-white bg-background-color"
       style={{ width: size, height: size }}
     >
       {clips ? (
@@ -27,7 +29,7 @@ export default function LiveAvatar({ photo, name, id, mood, size }: Props) {
           clips={clips}
           alt={name}
           id={id}
-          reactOnMount={mood}
+          reactOnMount={reduceMotion ? undefined : mood}
           sizes={`${size}px`}
         />
       ) : photo ? (

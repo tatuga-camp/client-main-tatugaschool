@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import React, { useEffect, useRef } from "react";
 import { MdAudiotrack, MdReplay } from "react-icons/md";
 import { quizLiveLanguage as t } from "../../data/languages";
@@ -14,6 +14,7 @@ type Props = {
 
 /** A video or sound clip plays first; answering starts when it ends. */
 export default function HostWatch({ lang, question, onDone }: Props) {
+  const reduceMotion = useReducedMotion();
   const mediaRef = useRef<HTMLVideoElement & HTMLAudioElement>(null);
   const attachment = question.attachment;
   const isVideo = attachment?.kind === "VIDEO";
@@ -45,7 +46,7 @@ export default function HostWatch({ lang, question, onDone }: Props) {
             playsInline
             controlsList="nodownload"
             onEnded={onDone}
-            className="max-h-[55vh] w-full rounded-2xl border-[3px] border-white bg-[#0b1030] object-contain"
+            className="max-h-[55vh] w-full rounded-2xl border-[3px] border-white bg-icon-color object-contain"
           />
         ) : (
           <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-white/40 bg-white/10 p-6">
@@ -63,8 +64,8 @@ export default function HostWatch({ lang, question, onDone }: Props) {
         ))}
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
         <motion.div
-          initial={{ y: -30, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
+          initial={reduceMotion ? { opacity: 0 } : { y: -30, opacity: 0 }}
+          animate={reduceMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
           className="max-h-40 min-w-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-white px-4 py-3 text-center text-xl font-bold text-icon-color"
         >
           {question.prompt}
@@ -80,7 +81,7 @@ export default function HostWatch({ lang, question, onDone }: Props) {
         <button
           type="button"
           onClick={onDone}
-          className="rounded-2xl border-b-4 border-[#d9aa00] bg-warning-color px-6 py-3 text-lg font-bold text-icon-color active:translate-y-0.5 active:border-b-2"
+          className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-6 py-3 text-lg font-bold text-icon-color active:translate-y-0.5 active:border-b-2"
         >
           {t.startAnswering(lang)}
         </button>

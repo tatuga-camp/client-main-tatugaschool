@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import React from "react";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
@@ -26,6 +26,7 @@ export default function HostLobby({
   onStart,
   starting,
 }: Props) {
+  const reduceMotion = useReducedMotion();
   const joinUrl = `${process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL}/live/${token}`;
   const canStart = players.length > 0 && !starting;
 
@@ -46,7 +47,7 @@ export default function HostLobby({
             type="button"
             onClick={onStart}
             disabled={!canStart}
-            className="mt-4 rounded-2xl border-b-4 border-[#d9aa00] bg-warning-color px-10 py-3 text-2xl font-bold text-icon-color transition-transform active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-10 py-3 text-2xl font-bold text-icon-color transition-transform active:translate-y-0.5 active:border-b-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t.start(lang)}
           </button>
@@ -66,10 +67,12 @@ export default function HostLobby({
               <motion.li
                 key={p.id}
                 className={`flex w-20 flex-col items-center gap-1 ${p.connected ? "" : "opacity-50"}`}
-                initial={{ scale: 0 }}
-                animate={{ scale: [0, 1.18, 1] }}
-                exit={{ scale: 0, opacity: 0 }}
-                transition={{ duration: 0.45, ease: [0.3, 1.5, 0.5, 1] }}
+                initial={reduceMotion ? { opacity: 0 } : { scale: 0 }}
+                animate={reduceMotion ? { opacity: 1 } : { scale: [0, 1.18, 1] }}
+                exit={reduceMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
+                transition={
+                  reduceMotion ? { duration: 0.2 } : { duration: 0.45, ease: [0.3, 1.5, 0.5, 1] }
+                }
               >
                 <LiveAvatar photo={p.photo} name={p.name} id={p.id} mood="happy" size={64} />
                 <span className="w-full truncate text-center text-sm font-semibold">
