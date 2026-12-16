@@ -1,0 +1,40 @@
+export type LivePhase = 'lobby' | 'intro' | 'watch' | 'open' | 'closed' | 'reveal' | 'board' | 'final' | 'ended';
+export type LiveAccess = 'SUBJECT' | 'PUBLIC';
+export type LiveSeconds = 10 | 20 | 30 | 60 | 90;
+export type LiveSettings = {
+  access: LiveAccess; questionOnPhones: boolean; speedBonus: boolean;
+  sound: boolean; secondsPerQuestion: LiveSeconds; style: 'CLASSIC';
+};
+export type LivePlayerKind = 'phone' | 'buddy';
+export type LivePlayer = { id: string; name: string; photo: string; kind: LivePlayerKind; connected: boolean };
+export type LiveAttachment = { url: string; name: string; kind: 'IMAGE' | 'PDF' | 'VIDEO' | 'AUDIO'; mimeType: string };
+export type LiveChoice = { text: string; imageUrl: string | null };
+export type LiveQuestion = {
+  index: number; type: 'SINGLE' | 'MULTIPLE' | 'FILL_BLANK'; prompt: string;
+  attachment: LiveAttachment | null; choices: LiveChoice[]; blankCount: number; buttonsOk: boolean;
+};
+export type LiveState = {
+  gameId: string; title: string; phase: LivePhase; settings: LiveSettings;
+  questionIndex: number;            // -1 in lobby
+  questionCount: number;
+  question: LiveQuestion | null;    // null in lobby, final, ended
+  openedAt: number | null; deadlineAt: number | null; serverNow: number;   // epoch ms
+  playerCount: number; answeredCount: number; paused: boolean; hostConnected: boolean;
+};
+export type LiveStanding = { playerId: string; name: string; photo: string; gameScore: number; place: number; placeChange: number };
+export type LiveReveal = {
+  questionIndex: number; correctChoices: number[]; acceptedAnswers: string[][];
+  choiceCounts: number[]; top: LiveStanding[];        // top 5
+};
+export type LiveLast = { questionIndex: number; correct: boolean; fraction: number; gamePoints: number; basePoints: number; speedPoints: number };
+export type LiveYou = {
+  playerId: string; name: string; photo: string; gameScore: number; place: number;
+  gapToNext: number | null; nextName: string | null; last: LiveLast | null; answeredCurrent: boolean;
+};
+export type LiveFinal = { standings: LiveStanding[]; playedAll: boolean; gradesSaved: boolean };
+export type LiveAnswer = { question: number; choices?: number[]; blanks?: string[] };
+export type LiveAnswerAck = { ok: true } | { ok: false; reason: 'late' | 'duplicate' | 'phase' | 'shape' | 'kicked' };
+export type HostAction = 'next' | 'pause' | 'resume' | 'skip' | 'end';
+export type HostActionMsg = { action: HostAction; save?: boolean };   // save is read only for 'end'
+export type HostAck = { ok: true } | { ok: false; reason: 'phase' | 'not-host' | 'gone' };
+export type LiveGameInfo = { title: string; access: LiveAccess; open: boolean; roster?: { id: string; firstName: string; lastName: string; number: string; photo: string }[] };

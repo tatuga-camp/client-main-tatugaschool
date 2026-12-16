@@ -55,6 +55,7 @@
     "react-pdf": "10.1.0",
     "react-use": "^17.6.0",
     "sharp": "^0.34.4",
+    "socket.io-client": "^4.8.4",
     "styled-components": "^6.1.13",
     "sweetalert2": "^11.14.1",
     "tinymce": "^8.10.2"
