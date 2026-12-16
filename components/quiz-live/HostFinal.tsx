@@ -107,9 +107,13 @@ export default function HostFinal({ lang, title, final, access, subjectId, assig
         </ol>
       )}
 
-      {final && access === "SUBJECT" && (
+      {final && (
         <p className="rounded-xl bg-white/15 px-4 py-2 text-center font-semibold">
-          {final.gradesSaved ? t.gradesSaved(lang) : t.gradesNotSaved(lang)}
+          {access === "PUBLIC"
+            ? t.gradesPublic(lang)
+            : final.gradesSaved
+              ? t.gradesSaved(lang)
+              : t.gradesNotSaved(lang)}
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-3 pb-2">

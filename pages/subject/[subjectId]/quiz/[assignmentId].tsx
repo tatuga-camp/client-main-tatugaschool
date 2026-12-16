@@ -22,6 +22,7 @@ import { MenuSubject } from "../../../../data";
 import LiveSetupSheet, {
   blockText,
 } from "../../../../components/quiz-live/LiveSetupSheet";
+import LiveGameStrip from "../../../../components/quiz-live/LiveGameStrip";
 import { playLiveBlock } from "../../../../components/quiz-live/liveSetup";
 import { isDemoMode } from "../../../../demo/mode";
 import {
@@ -562,6 +563,13 @@ export default function QuizEditorPage({
             })}
           </div>
         </header>
+        {!isDemoMode() && (
+          <LiveGameStrip
+            lang={lang}
+            assignmentId={assignmentId}
+            subjectId={subjectId}
+          />
+        )}
         <ArchivedSubjectBanner subjectId={subjectId} />
         <main className="flex-1 overflow-auto">
           {tab === "questions" && (

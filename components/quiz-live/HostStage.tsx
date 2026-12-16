@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   MdFullscreen,
   MdFullscreenExit,
+  MdClose,
   MdPause,
   MdPlayArrow,
   MdStop,
@@ -12,7 +13,7 @@ import {
 import { FiUsers } from "react-icons/fi";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
-import type { LiveState } from "../../interfaces/LiveQuiz";
+import type { LivePlayer, LiveState } from "../../interfaces/LiveQuiz";
 
 type Props = {
   lang: Language;
@@ -25,6 +26,8 @@ type Props = {
   onPause: () => void;
   onResume: () => void;
   onEnd: () => void;
+  players: LivePlayer[];
+  onKick: (playerId: string) => void;
   children: React.ReactNode;
 };
 
@@ -70,11 +73,14 @@ export default function HostStage({
   onPause,
   onResume,
   onEnd,
+  players,
+  onKick,
   children,
 }: Props) {
   const reduceMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const [sweep, setSweep] = useState(0);
   const firstScene = useRef(true);
 
@@ -117,10 +123,48 @@ export default function HostStage({
           ) : (
             <b className="min-w-0 truncate text-lg">{state.title}</b>
           )}
-          <span className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-semibold">
-            <FiUsers aria-hidden />
-            {t.playersCount(lang, state.playerCount)}
-          </span>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setListOpen((v) => !v);
+              }}
+              aria-expanded={listOpen}
+              className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-semibold hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-color"
+            >
+              <FiUsers aria-hidden />
+              {t.playersCount(lang, state.playerCount)}
+            </button>
+            {listOpen && (
+              <ul className="absolute left-0 top-full z-[70] mt-2 max-h-72 w-64 overflow-y-auto rounded-2xl bg-white p-2 text-icon-color shadow-lg">
+                {players.length === 0 && (
+                  <li className="px-2 py-1 text-sm text-icon-color/60">
+                    {t.needOnePlayer(lang)}
+                  </li>
+                )}
+                {players.map((p) => (
+                  <li
+                    key={p.id}
+                    className={`flex items-center gap-2 rounded-xl px-2 py-1 ${p.connected ? "" : "opacity-50"}`}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                      {p.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onKick(p.id)}
+                      aria-label={`${t.kick(lang)}: ${p.name}`}
+                      title={t.kick(lang)}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-error-color hover:bg-error-color/10"
+                    >
+                      <MdClose size={16} aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <TopButton

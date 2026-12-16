@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import React from "react";
+import { MdClose } from "react-icons/md";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LivePlayer } from "../../interfaces/LiveQuiz";
@@ -15,6 +16,7 @@ type Props = {
   players: LivePlayer[];
   onStart: () => void;
   starting: boolean;
+  onKick: (playerId: string) => void;
 };
 
 export default function HostLobby({
@@ -25,6 +27,7 @@ export default function HostLobby({
   players,
   onStart,
   starting,
+  onKick,
 }: Props) {
   const reduceMotion = useReducedMotion();
   const joinUrl = `${process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL}/live/${token}`;
@@ -66,7 +69,7 @@ export default function HostLobby({
             {players.map((p) => (
               <motion.li
                 key={p.id}
-                className={`flex w-20 flex-col items-center gap-1 ${p.connected ? "" : "opacity-50"}`}
+                className={`group relative flex w-20 flex-col items-center gap-1 ${p.connected ? "" : "opacity-50"}`}
                 initial={reduceMotion ? { opacity: 0 } : { scale: 0 }}
                 animate={reduceMotion ? { opacity: 1 } : { scale: [0, 1.18, 1] }}
                 exit={reduceMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
@@ -74,6 +77,15 @@ export default function HostLobby({
                   reduceMotion ? { duration: 0.2 } : { duration: 0.45, ease: [0.3, 1.5, 0.5, 1] }
                 }
               >
+                <button
+                  type="button"
+                  onClick={() => onKick(p.id)}
+                  aria-label={`${t.kick(lang)}: ${p.name}`}
+                  title={t.kick(lang)}
+                  className="absolute -right-1 -top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-error-color text-white shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-color sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                >
+                  <MdClose size={14} aria-hidden />
+                </button>
                 <LiveAvatar photo={p.photo} name={p.name} id={p.id} mood="happy" size={64} />
                 <span className="w-full truncate text-center text-sm font-semibold">
                   {p.name}

@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import LoadingSpinner from "../../../../../components/common/LoadingSpinner";
+import { askEndGame } from "../../../../../components/quiz-live/EndGameDialog";
 import HostBoard from "../../../../../components/quiz-live/HostBoard";
 import HostFinal from "../../../../../components/quiz-live/HostFinal";
 import HostIntro from "../../../../../components/quiz-live/HostIntro";
@@ -79,7 +80,7 @@ export default function LiveQuizHostPage({
   }, [assignmentId]);
 
   const host = useLiveQuizHost(game?.hostTicket ?? null);
-  const { state, status, players, reveal, final, offset, act, setSound } = host;
+  const { state, status, players, reveal, final, offset, act, kick, setSound } = host;
 
   // Sound: the server's setting, shown at once when the teacher flips it.
   const [soundOn, setSoundOn] = useState(true);
@@ -295,20 +296,15 @@ export default function LiveQuizHostPage({
 
   const endGame = async () => {
     if (!state) return;
-    const subjectGame = state.settings.access === "SUBJECT";
-    const answer = await Swal.fire({
-      title: t.endConfirmTitle(lang),
-      showDenyButton: subjectGame,
-      showCancelButton: true,
-      confirmButtonText: subjectGame ? t.endConfirmSave(lang) : t.endGame(lang),
-      denyButtonText: t.endConfirmDiscard(lang),
-      cancelButtonText: t.cancel(lang),
-      // SweetAlert needs hex: primary-color and error-color from tailwind.config.ts.
-      confirmButtonColor: "#2C7CD1",
-      denyButtonColor: "#F04438",
-    });
-    if (answer.isConfirmed) await act("end", subjectGame);
-    else if (answer.isDenied) await act("end", false);
+    const choice = await askEndGame(lang, state);
+    if (choice) await act("end", choice.save);
+  };
+
+  const removePlayer = async (playerId: string) => {
+    const ack = await kick(playerId);
+    if (!ack.ok) {
+      Swal.fire({ icon: "error", title: t.kickFailed(lang) });
+    }
   };
 
   if (status === "gone") {
@@ -346,6 +342,7 @@ export default function LiveQuizHostPage({
           token={game.token}
           players={players}
           starting={busy}
+          onKick={removePlayer}
           onStart={() => {
             sfx.unlock();
             advance();
@@ -445,6 +442,8 @@ export default function LiveQuizHostPage({
         onPause={() => void act("pause")}
         onResume={() => void act("resume")}
         onEnd={() => void endGame()}
+        players={players}
+        onKick={removePlayer}
       >
         {scene}
       </HostStage>

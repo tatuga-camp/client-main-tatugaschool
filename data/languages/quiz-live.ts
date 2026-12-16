@@ -152,17 +152,39 @@ export const quizLiveLanguage = {
   gradesSaved: (l: Language) =>
     pick(
       l,
-      "Scores were saved to the Grade table.",
+      "Scores were saved to the Grade table",
       "บันทึกคะแนนลงตารางคะแนนแล้ว",
     ),
   gradesNotSaved: (l: Language) =>
     pick(
       l,
-      "Scores were not saved to the Grade table.",
-      "ไม่ได้บันทึกคะแนนลงตารางคะแนน",
+      "Scores were not saved",
+      "ไม่ได้บันทึกคะแนน",
     ),
   openGrades: (l: Language) => pick(l, "Open the Grade table", "เปิดตารางคะแนน"),
   backToQuiz: (l: Language) => pick(l, "Back to the quiz", "กลับไปที่แบบทดสอบ"),
   resumeGame: (l: Language) =>
     pick(l, "A live game is running. Resume it", "มีเกมสดที่กำลังเล่นอยู่ เล่นต่อ"),
+  endSaveQuestion: (l: Language, played: number, total: number) =>
+    pick(
+      l,
+      `Save these scores to the Grade table? Only ${played} of ${total} questions were played.`,
+      `บันทึกคะแนนนี้ลงตารางคะแนนไหม เล่นไปเพียง ${played} จาก ${total} ข้อ`,
+    ),
+  dontSave: (l: Language) => pick(l, "Don't save", "ไม่บันทึก"),
+  save: (l: Language) => pick(l, "Save", "บันทึก"),
+  gradesPublic: (l: Language) =>
+    pick(
+      l,
+      "Public game: scores are not saved to the Grade table",
+      "เกมสาธารณะ: ไม่บันทึกคะแนนลงตารางคะแนน",
+    ),
+  liveStillOpen: (l: Language) =>
+    pick(l, "A live game is still open", "มีเกมสดที่ยังเปิดอยู่"),
+  continueGame: (l: Language) => pick(l, "Continue", "เล่นต่อ"),
+  kickFailed: (l: Language) =>
+    pick(l, "Could not remove the player", "นำผู้เล่นออกไม่สำเร็จ"),
+  endingGame: (l: Language) => pick(l, "Ending...", "กำลังจบเกม..."),
+  endFailed: (l: Language) =>
+    pick(l, "Could not end the game", "จบเกมไม่สำเร็จ"),
 };
