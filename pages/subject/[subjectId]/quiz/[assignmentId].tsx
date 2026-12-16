@@ -19,9 +19,16 @@ import { menuClassworkList } from "../../../../components/subject/ClassworkCreat
 import LoadingSpinner from "../../../../components/common/LoadingSpinner";
 import { isSubjectArchived } from "../../../../utils/subjectArchive";
 import { MenuSubject } from "../../../../data";
+import LiveSetupSheet, {
+  blockText,
+} from "../../../../components/quiz-live/LiveSetupSheet";
+import { playLiveBlock } from "../../../../components/quiz-live/liveSetup";
+import { isDemoMode } from "../../../../demo/mode";
 import {
   classworkHeadMenuBarDataLanguage,
+  demoLanguageData,
   quizLanguage,
+  quizLiveLanguage,
 } from "../../../../data/languages";
 import { ErrorMessages } from "../../../../interfaces";
 import {
@@ -205,6 +212,7 @@ export default function QuizEditorPage({
   };
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [liveOpen, setLiveOpen] = useState(false);
   const menuRef = useRef<HTMLElement | null>(null);
   const [savingChanges, setSavingChanges] = useState(false);
   useClickOutside(menuRef, () => setMenuOpen(false));
@@ -320,6 +328,27 @@ export default function QuizEditorPage({
   const questionCount = questions.data?.length ?? 0;
   const cannotPublish = !isPublished && questionCount === 0;
   const busy = update.isPending || savingChanges;
+  // A Draft can still be played with the public QR code, so the button only
+  // blocks what no choice in the sheet can fix.
+  const liveBlock = playLiveBlock({
+    questionCount,
+    published: isPublished,
+    access: "PUBLIC",
+    archived,
+    generating,
+  });
+  const playLive = () => {
+    if (isDemoMode()) {
+      // A socket does not go through the demo's fake server.
+      Swal.fire({
+        icon: "info",
+        title: demoLanguageData.unavailable(lang),
+        text: demoLanguageData.unavailableBody(lang),
+      });
+      return;
+    }
+    setLiveOpen(true);
+  };
   const tabText: Record<Tab, { title: string; description: string }> = {
     questions: {
       title: quizLanguage.tabQuestions(lang),
@@ -396,6 +425,16 @@ export default function QuizEditorPage({
                 ? quizLanguage.published(lang)
                 : quizLanguage.draft(lang)}
             </span>
+            <button
+              type="button"
+              data-guide="quiz-play-live"
+              onClick={playLive}
+              disabled={liveBlock !== null}
+              title={liveBlock ? blockText(liveBlock, lang) : undefined}
+              className="flex h-10 shrink-0 items-center justify-center rounded-xl border border-primary-color px-4 text-sm font-semibold text-primary-color transition hover:bg-primary-color/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {quizLiveLanguage.playLive(lang)}
+            </button>
             {!archived && (
               <section
                 ref={menuRef}
@@ -562,6 +601,17 @@ export default function QuizEditorPage({
           )}
         </main>
       </div>
+      {liveOpen && (
+        <LiveSetupSheet
+          assignment={assignment.data}
+          subjectId={subjectId}
+          questionCount={questionCount}
+          archived={archived}
+          generating={generating}
+          lang={lang}
+          onClose={() => setLiveOpen(false)}
+        />
+      )}
     </>
   );
 }
