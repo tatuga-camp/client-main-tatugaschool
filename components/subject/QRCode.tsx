@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import * as qrcode from "qrcode";
 import Image from "next/image";
 import { IoMdClose } from "react-icons/io";
@@ -51,6 +52,20 @@ function QRCode({
     generateQRCode();
   }, []);
 
+  // Esc shrinks the expanded code. Captured, so a pop-up around it that also
+  // closes on Esc stays open.
+  const expanded = isEmbed && triggerFullScreen;
+  React.useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setTriggerFullScreen(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [expanded]);
+
   const qrImage = (sizeClass: string) => (
     <div className={sizeClass}>
       {qrCode ? (
@@ -93,23 +108,36 @@ function QRCode({
   // Compact, container-filling layout for reuse inside panels/sidebars.
   if (isEmbed) {
     if (triggerFullScreen) {
-      return (
-        <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-white p-6">
+      // On the body: inside its panel it would sit in that panel's stacking
+      // context, where the live quiz's top bar covered the shrink button.
+      return createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="QR code"
+          className="fixed inset-0 z-[1000] flex flex-col items-center justify-center gap-4 bg-white p-6 font-Anuphan text-icon-color"
+        >
           <button
+            type="button"
+            autoFocus
             onClick={() => setTriggerFullScreen(false)}
-            className="absolute right-4 top-4 text-3xl text-icon-color"
+            aria-label="Shrink QR code"
+            title="Shrink QR code"
+            className="absolute right-4 top-4 z-10 flex h-14 w-14 items-center justify-center rounded-full bg-icon-color/10 text-4xl text-icon-color transition-colors hover:bg-icon-color/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-color"
           >
-            <MdFullscreenExit />
+            <MdFullscreenExit aria-hidden />
           </button>
           {qrImage("relative aspect-square h-[70vh] max-h-[80vw] w-auto")}
           {expireBlock}
           {codeBlock}
-        </div>
+        </div>,
+        document.body,
       );
     }
     return (
       <div className="relative flex w-full flex-col items-center gap-2 bg-white">
         <button
+          type="button"
           onClick={() => setTriggerFullScreen(true)}
           aria-label="Expand QR code"
           className="absolute right-1 top-1 z-20 flex h-7 w-7 items-center justify-center rounded-md bg-black/5 text-lg text-icon-color transition-colors hover:bg-black/10"
