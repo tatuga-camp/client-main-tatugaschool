@@ -212,6 +212,14 @@ export const classroomUiLanguage = {
       "Archived classrooms move to the Archived list. Students and grades are kept. Archiving a class archives all of its subjects: students can't open any of them until you un-archive the class.",
       "ห้องเรียนที่เก็บถาวรจะย้ายไปอยู่ในรายการเก็บถาวร ข้อมูลนักเรียนและคะแนนยังอยู่ครบ การเก็บถาวรห้องเรียนจะเก็บถาวรรายวิชาทั้งหมดในห้องเรียนนี้ด้วย นักเรียนจะเปิดรายวิชาเหล่านั้นไม่ได้จนกว่าจะยกเลิกการเก็บถาวรห้องเรียน",
     ),
+  profileLock: (l: Language) =>
+    pick(l, "Lock student profiles", "ล็อกโปรไฟล์นักเรียน"),
+  profileLockHint: (l: Language) =>
+    pick(
+      l,
+      "While locked, students can't change their name, profile photo or password. You can still edit students and reset passwords. Classes up to Primary 6 are locked until you change this.",
+      "เมื่อล็อก นักเรียนจะเปลี่ยนชื่อ รูปโปรไฟล์ หรือรหัสผ่านเองไม่ได้ แต่คุณครูยังแก้ไขข้อมูลและรีเซ็ตรหัสผ่านให้ได้ ห้องเรียนระดับไม่เกิน ป.6 จะล็อกไว้จนกว่าคุณครูจะเปลี่ยน",
+    ),
   deleteOnlyOwner: (l: Language) =>
     pick(
       l,

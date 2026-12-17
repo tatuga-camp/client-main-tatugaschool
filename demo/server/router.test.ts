@@ -432,6 +432,16 @@ test("classroom: update changes the fields sent and keeps the rest", () => {
   );
 });
 
+test("classroom: the profile lock is saved and read back", () => {
+  const room = createClassroom();
+  call("PATCH", "/v1/classes", {
+    query: { classId: room.id },
+    body: { isProfileLocked: true },
+  });
+  const read = call("GET", `/v1/classes/${room.id}`);
+  assert.equal((read.data as Classroom).isProfileLocked, true);
+});
+
 test("classroom: archiving moves it to the archived list with its subjects", () => {
   const demo = store();
   const room = createClassroom();
