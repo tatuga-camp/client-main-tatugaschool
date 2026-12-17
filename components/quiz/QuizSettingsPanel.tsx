@@ -80,13 +80,24 @@ const toForm = (a: Assignment): Form => ({
   settings: { ...DEFAULTS, ...(a.quizSettings ?? {}) },
 });
 
+/** "clean": nothing to save. "failed": the teacher has been told why. */
+export type SaveSettings = () => Promise<"clean" | "saved" | "failed">;
+
+/** What the page header needs to know about edits that are not saved yet. */
+export type UnsavedSettings = { dirty: boolean; timeLimitTyped: boolean };
+
 export default function QuizSettingsPanel({
   assignment,
   disabled = false,
+  saveRef,
+  onUnsavedChange,
 }: {
   assignment: Assignment;
-  /** Every input, switch and the save button are off (e.g. while AI generation runs). */
+  /** Every input and switch is off (e.g. while AI generation runs). */
   disabled?: boolean;
+  /** Filled with "save the settings now": the page header has the only save button. */
+  saveRef?: React.MutableRefObject<SaveSettings | null>;
+  onUnsavedChange?: (unsaved: UnsavedSettings) => void;
 }) {
   const language = useGetLanguage();
   const lang = language.data ?? "en";
@@ -109,6 +120,13 @@ export default function QuizSettingsPanel({
   }, [assignment.id, serverKey]);
 
   const beginDateMissing = !form.beginDate;
+  const dirty = JSON.stringify(form) !== serverKey;
+  const timeLimitTyped =
+    !!form.settings.timeLimitMinutes &&
+    form.settings.timeLimitMinutes !== serverForm.settings.timeLimitMinutes;
+  useEffect(() => {
+    onUnsavedChange?.({ dirty, timeLimitTyped });
+  }, [dirty, timeLimitTyped, onUnsavedChange]);
 
   const setSetting = <K extends keyof QuizSettings>(
     key: K,
@@ -134,8 +152,17 @@ export default function QuizSettingsPanel({
         : { ...f.settings, passPercent: null },
     }));
 
-  const save = async () => {
-    if (beginDateMissing || disabled) return;
+  const save: SaveSettings = async () => {
+    if (!dirty) return "clean";
+    if (beginDateMissing || disabled) {
+      Swal.fire({
+        icon: "warning",
+        title: beginDateMissing
+          ? quizLanguage.beginDateRequired(lang)
+          : quizLanguage.generationLocked(lang),
+      });
+      return "failed";
+    }
     try {
       const saved = await update.mutateAsync({
         query: { assignmentId: assignment.id },
@@ -147,13 +174,10 @@ export default function QuizSettingsPanel({
           quizSettings: form.settings,
         },
       });
-      setForm(toForm({ ...assignment, ...saved }));
-      Swal.fire({
-        icon: "success",
-        title: quizLanguage.saved(lang),
-        timer: 1200,
-        showConfirmButton: false,
-      });
+      const savedForm = toForm({ ...assignment, ...saved });
+      // Keeps anything typed while the request was on its way.
+      setForm((f) => rebaseDraft(f, form, savedForm));
+      return "saved";
     } catch (error) {
       const result = error as ErrorMessages;
       Swal.fire({
@@ -161,8 +185,10 @@ export default function QuizSettingsPanel({
         text: result?.message?.toString(),
         icon: "error",
       });
+      return "failed";
     }
   };
+  if (saveRef) saveRef.current = save;
 
   const toggle = (
     label: string,
@@ -374,22 +400,6 @@ export default function QuizSettingsPanel({
           (v) => setForm((f) => ({ ...f, allowStudentViewScore: v })),
         )}
       </section>
-
-      <button
-        type="button"
-        data-guide={
-          form.settings.timeLimitMinutes &&
-          form.settings.timeLimitMinutes !== serverForm.settings.timeLimitMinutes
-            ? "quiz-save-settings"
-            : undefined
-        }
-        onClick={save}
-        disabled={disabled || update.isPending || beginDateMissing}
-        title={disabled ? quizLanguage.generationLocked(lang) : undefined}
-        className="self-end rounded-2xl bg-primary-color px-6 py-2 font-medium text-white hover:bg-primary-color-hover disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {quizLanguage.saveSettings(lang)}
-      </button>
     </div>
   );
 }

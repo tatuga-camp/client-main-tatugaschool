@@ -269,7 +269,6 @@ export const quizLanguage = {
     "Students always see their practice score. The due date does not hand the quiz in for them, and nothing goes to the Grade table until they hand in.",
     "นักเรียนเห็นคะแนนฝึกของตนเองเสมอ เมื่อถึงกำหนดส่งระบบจะไม่ส่งให้อัตโนมัติ และคะแนนจะไปตารางคะแนนเมื่อนักเรียนกดส่งเท่านั้น",
   ),
-  saveSettings: t("Save settings", "บันทึกการตั้งค่า"),
 
   // Monitor tab
   refreshing: t("Updates every 10 seconds", "อัปเดตทุก 10 วินาที"),
@@ -413,11 +412,11 @@ export const quizLanguage = {
   ),
   unsavedCount: (l: Language, n: number) =>
     l === "th"
-      ? `มีคำถาม ${n} ข้อที่ยังบันทึกไม่ได้`
-      : `${n} ${n === 1 ? "question isn't" : "questions aren't"} saved`,
+      ? `มี ${n} รายการที่ยังบันทึกไม่ได้`
+      : `${n} ${n === 1 ? "change isn't" : "changes aren't"} saved`,
   unsavedFixText: t(
-    "Fix the highlighted questions or leave without those changes.",
-    "แก้ไขคำถามที่ไฮไลต์ไว้ หรือออกโดยไม่บันทึกการแก้ไขเหล่านั้น",
+    "Fix the highlighted parts or leave without those changes.",
+    "แก้ไขส่วนที่ไฮไลต์ไว้ หรือออกโดยไม่บันทึกการแก้ไขเหล่านั้น",
   ),
 
   // Student preview
