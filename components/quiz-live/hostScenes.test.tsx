@@ -32,7 +32,7 @@ const question = (o: Partial<LiveQuestion> = {}): LiveQuestion => ({
 });
 
 const letters = (html: string) =>
-  [...html.matchAll(/rounded-lg bg-white\/25 px-1\.5">([A-Z]+)</g)].map((m) => m[1]);
+  [...html.matchAll(/rounded-lg bg-white\/25 px-1\.5[^"]*">([A-Z]+)</g)].map((m) => m[1]);
 
 test("HostQuestion shows every choice of a 20-choice question with letters A..T", () => {
   const choices = Array.from({ length: 20 }, (_, i) => ({ text: `c${i}`, imageUrl: null }));

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { choiceStyle, formatJoinCode } from "./choiceStyle";
+import { choiceLayout, choiceStyle, formatJoinCode } from "./choiceStyle";
 
 test("choiceStyle letters run A, B, C...", () => {
   assert.equal(choiceStyle(0).letter, "A");
@@ -31,4 +31,12 @@ test("choiceStyle letters past Z keep going", () => {
 test("formatJoinCode splits six digits in two groups", () => {
   assert.equal(formatJoinCode("482913"), "482 913");
   assert.equal(formatJoinCode("12"), "12");
+});
+
+test("choiceLayout: few choices stretch, many go into four columns", () => {
+  // The class cannot scroll the projector, so 20 choices must not be 10 rows.
+  assert.match(choiceLayout(4).list, /flex-1 auto-rows-fr/);
+  assert.match(choiceLayout(8).list, /sm:grid-cols-2/);
+  assert.match(choiceLayout(9).list, /lg:grid-cols-4/);
+  assert.match(choiceLayout(20).list, /lg:grid-cols-4/);
 });

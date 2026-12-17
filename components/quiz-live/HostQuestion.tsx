@@ -6,7 +6,7 @@ import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LiveChoice, LiveQuestion } from "../../interfaces/LiveQuiz";
 import { promptSegments } from "../../utils/quizDraft";
-import { choiceStyle } from "./choiceStyle";
+import { choiceLayout, choiceStyle } from "./choiceStyle";
 
 const PdfViewerSheet = dynamic(() => import("../quiz/PdfViewerSheet"), {
   ssr: false,
@@ -208,6 +208,7 @@ export default function HostQuestion({
   const urgent = !closed && seconds <= 3;
   const share = totalMs > 0 ? Math.min(1, remainingMs / totalMs) : 0;
   const media = !!question.attachment;
+  const layout = choiceLayout(question.choices.length);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
@@ -274,7 +275,7 @@ export default function HostQuestion({
         </div>
       ) : (
         <motion.ul
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          className={layout.list}
           animate={closed && !reduceMotion ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
           transition={{ duration: 0.4 }}
         >
@@ -286,9 +287,9 @@ export default function HostQuestion({
                 initial={reduceMotion ? { opacity: 0 } : { scale: 0 }}
                 animate={reduceMotion ? { opacity: 1 } : { scale: [0, 1.18, 1] }}
                 transition={{ duration: 0.45, delay: 0.35 + Math.min(i, 7) * 0.14 }}
-                className={`flex items-center gap-3 rounded-2xl border-b-[5px] border-black/20 px-4 py-3 text-xl font-bold text-white ${style.className} ${closed ? "opacity-90" : ""}`}
+                className={`flex items-center gap-3 rounded-2xl border-b-[5px] border-black/20 font-bold text-white ${layout.item} ${style.className} ${closed ? "opacity-90" : ""}`}
               >
-                <span className="flex h-9 min-w-[2.25rem] shrink-0 items-center justify-center rounded-lg bg-white/25 px-1.5">
+                <span className={`flex shrink-0 items-center justify-center rounded-lg bg-white/25 px-1.5 ${layout.badge}`}>
                   {style.letter}
                 </span>
                 <ChoiceLabel choice={choice} />

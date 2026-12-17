@@ -4,7 +4,7 @@ import { MdCheck } from "react-icons/md";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
 import type { LiveQuestion, LiveReveal } from "../../interfaces/LiveQuiz";
-import { choiceStyle } from "./choiceStyle";
+import { choiceLayout, choiceStyle } from "./choiceStyle";
 import { ChoiceLabel, HostPrompt } from "./HostQuestion";
 import NextButton from "./NextButton";
 
@@ -22,6 +22,7 @@ export default function HostReveal({ lang, question, reveal, onNext, busy }: Pro
   const correct = new Set(reveal?.correctChoices ?? []);
   const counts = reveal?.choiceCounts ?? [];
   const most = Math.max(1, ...counts);
+  const layout = choiceLayout(question.choices.length);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4">
@@ -52,7 +53,7 @@ export default function HostReveal({ lang, question, reveal, onNext, busy }: Pro
           ))}
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className={layout.list}>
           {question.choices.map((choice, i) => {
             const style = choiceStyle(i);
             const right = correct.has(i);
@@ -76,14 +77,14 @@ export default function HostReveal({ lang, question, reveal, onNext, busy }: Pro
                     ? { scale: { duration: 0.6, repeat: Infinity }, opacity: { duration: 0.4 } }
                     : { duration: 0.4 }
                 }
-                className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border-b-[5px] border-black/20 px-4 py-3 text-xl font-bold text-white ${style.className} ${right ? "outline outline-4 outline-white" : ""}`}
+                className={`relative flex items-center gap-3 overflow-hidden rounded-2xl border-b-[5px] border-black/20 font-bold text-white ${layout.item} ${style.className} ${right ? "outline outline-4 outline-white" : ""}`}
               >
                 <span
                   aria-hidden
                   className="absolute inset-y-0 left-0 bg-white/15"
                   style={{ width: `${(count / most) * 100}%` }}
                 />
-                <span className="relative flex h-9 min-w-[2.25rem] shrink-0 items-center justify-center rounded-lg bg-white/25 px-1.5">
+                <span className={`relative flex shrink-0 items-center justify-center rounded-lg bg-white/25 px-1.5 ${layout.badge}`}>
                   {style.letter}
                 </span>
                 <span className="relative flex min-w-0 flex-1">
