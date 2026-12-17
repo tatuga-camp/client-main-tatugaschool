@@ -374,7 +374,13 @@ export default function LiveSetupSheet({
             disabled={block !== null || busy}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary-color text-base font-semibold text-white transition hover:bg-primary-color-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy && <LoadingSpinner />}
+            {busy && (
+              // The spinner has auto side margins: in a box of its own size they
+              // cannot push the label to the edge.
+              <span className="flex h-5 w-5 shrink-0">
+                <LoadingSpinner />
+              </span>
+            )}
             {busy ? t.opening(lang) : t.openLobby(lang)}
           </button>
         </div>
