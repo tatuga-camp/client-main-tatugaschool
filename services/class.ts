@@ -118,6 +118,7 @@ export type RequestUpdateClassService = {
     description?: string;
     level?: string;
     isAchieved?: boolean;
+    isProfileLocked?: boolean;
   };
 };
 

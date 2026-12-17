@@ -116,6 +116,7 @@ export function registerClassroomRoutes(route: RouteFn): void {
       "description",
       "level",
       "isAchieved",
+      "isProfileLocked",
     ]);
     if (
       changes.isAchieved !== undefined &&

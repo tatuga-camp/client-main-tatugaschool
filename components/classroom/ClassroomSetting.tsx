@@ -15,6 +15,7 @@ import {
   useGetUser,
   useUpdateClassroom,
 } from "../../react-query";
+import { isProfileLocked } from "../../utils/profileLock";
 import ConfirmDeleteMessage from "../common/ConfirmDeleteMessage";
 import { fieldInputClass, FormField } from "../common/FormField";
 import InputClassLevel from "../common/InputClassLevel";
@@ -62,6 +63,8 @@ function ClassroomSetting({ classroom, toast }: Props) {
           description: classroomData.description,
           level: classroomData.level,
           isAchieved: classroomData.isAchieved,
+          // Left out until the teacher picks, so the level keeps deciding.
+          isProfileLocked: classroomData.isProfileLocked ?? undefined,
         },
       });
       toast.current?.show({
@@ -153,12 +156,35 @@ function ClassroomSetting({ classroom, toast }: Props) {
                 {classroomUiLanguage.archiveHint(lang)}
               </p>
             </div>
-            <Switch
-              checked={classroomData.isAchieved}
-              setChecked={(checked) =>
-                setClassroomData((prev) => ({ ...prev, isAchieved: checked }))
-              }
-            />
+            <div className="shrink-0">
+              <Switch
+                checked={classroomData.isAchieved}
+                setChecked={(checked) =>
+                  setClassroomData((prev) => ({ ...prev, isAchieved: checked }))
+                }
+              />
+            </div>
+          </div>
+          <div className="flex items-start justify-between gap-4 rounded-xl bg-background-color p-4">
+            <div className="min-w-0">
+              <p className="font-medium text-icon-color">
+                {classroomUiLanguage.profileLock(lang)}
+              </p>
+              <p className="mt-0.5 text-sm text-icon-color/70">
+                {classroomUiLanguage.profileLockHint(lang)}
+              </p>
+            </div>
+            <div className="shrink-0">
+              <Switch
+                checked={isProfileLocked(classroomData)}
+                setChecked={(checked) =>
+                  setClassroomData((prev) => ({
+                    ...prev,
+                    isProfileLocked: checked,
+                  }))
+                }
+              />
+            </div>
           </div>
           <p className="break-all text-sm text-icon-color/60">
             {text.classroomId(lang)}:{" "}
