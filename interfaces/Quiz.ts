@@ -32,6 +32,8 @@ export type QuizSettings = {
   shuffleOptions: boolean;
   testMode: boolean;
   showAnswersAfterSubmit: boolean;
+  /** Self-study: the pass mark in percent; null when off. */
+  passPercent: number | null;
 };
 
 export type QuizOption = {
@@ -140,11 +142,19 @@ export type QuizMonitorRow = {
   riskSource: QuizRiskSource | null;
   riskPattern: QuizRiskPattern | null;
   riskConfidence: number | null;
+  /** Self-study only: the best try and how many were checked. */
+  practice?: {
+    tryCount: number;
+    bestPercent: number | null;
+    passed: boolean;
+  } | null;
 };
 
 export type QuizMonitorView = {
   assignmentId: string;
   testMode: boolean;
+  /** The self-study pass mark; null (or absent) when self-study is off. */
+  passPercent?: number | null;
   questionCount: number;
   /** True when any student has started an attempt (server-side, includes unassigned students). */
   locked: boolean;

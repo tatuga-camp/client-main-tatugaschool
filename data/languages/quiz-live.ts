@@ -75,6 +75,12 @@ export const quizLiveLanguage = {
       "Classic: every question once. Scores of a class game can go to the Grade table.",
       "คลาสสิก: ทุกข้อเล่นหนึ่งครั้ง คะแนนของเกมในห้องส่งไปตารางคะแนนได้",
     ),
+  selfStudyNote: (l: Language, percent: number) =>
+    pick(
+      l,
+      `Self-study is on for this quiz. A live score of ${percent}% or more is saved and counts as handed in. Lower scores are not saved, so those students can keep practising.`,
+      `แบบทดสอบนี้เปิดโหมดฝึกทำเอง คะแนนเกมสดตั้งแต่ ${percent}% ขึ้นไปจะถูกบันทึกและถือว่าส่งแล้ว คะแนนที่ต่ำกว่านี้จะไม่ถูกบันทึก นักเรียนจึงฝึกต่อได้`,
+    ),
   hiddenByLive: (l: Language) =>
     pick(
       l,

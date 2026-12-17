@@ -56,6 +56,36 @@ function lastSeen(row: QuizMonitorRow, serverNow: string): string {
   );
 }
 
+/** Self-study: the best try so far against the pass mark. */
+function BestScore({
+  best,
+  passPercent,
+  passed,
+}: {
+  best: number | null;
+  passPercent: number;
+  passed: boolean;
+}) {
+  return (
+    <span className="col-span-2 flex items-center gap-2 md:col-span-1">
+      <span className="relative h-2 flex-1 rounded-full bg-gray-100">
+        <span
+          className={`block h-full rounded-full ${passed ? "bg-success-color" : "bg-warning-color"}`}
+          style={{ width: `${best ?? 0}%` }}
+        />
+        <span
+          aria-hidden
+          className="absolute -bottom-0.5 -top-0.5 w-0.5 rounded bg-icon-color"
+          style={{ left: `calc(${passPercent}% - 2px)` }}
+        />
+      </span>
+      <span className="w-12 text-right text-xs font-medium text-icon-color/70">
+        {best === null ? "–" : `${best}%`}
+      </span>
+    </span>
+  );
+}
+
 export default function QuizMonitor({
   assignmentId,
 }: {
@@ -74,6 +104,8 @@ export default function QuizMonitor({
   const rows = view ? sortMonitorRows(view.rows) : [];
   const stats = monitorStats(rows);
   const testMode = !!view?.testMode;
+  // Self-study: the best try and the tries replace progress and risk.
+  const passPercent = view?.passPercent ?? null;
 
   const stat = (label: string, value: string, tone = "text-icon-color") => (
     <div className="rounded-2xl border border-gray-100 bg-white p-3">
@@ -85,7 +117,7 @@ export default function QuizMonitor({
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 font-Anuphan md:p-6">
       <div
-        className={`grid grid-cols-2 gap-3 ${testMode ? "md:grid-cols-5" : "md:grid-cols-3"}`}
+        className={`grid grid-cols-2 gap-3 ${testMode ? "md:grid-cols-5" : passPercent !== null ? "md:grid-cols-4" : "md:grid-cols-3"}`}
       >
         {stat(
           quizLanguage.statStarted(lang),
@@ -96,6 +128,12 @@ export default function QuizMonitor({
           String(stats.answering),
           "text-primary-color",
         )}
+        {passPercent !== null &&
+          stat(
+            quizLanguage.statPassed(lang, passPercent),
+            String(stats.passed),
+            "text-success-color",
+          )}
         {testMode &&
           stat(
             quizLanguage.statAway(lang),
@@ -134,14 +172,26 @@ export default function QuizMonitor({
           <li className="hidden grid-cols-[2fr_1fr_1.5fr_1fr_1fr] gap-3 px-4 py-2 text-xs font-medium uppercase text-icon-color/50 md:grid">
             <span>{quizLanguage.colStudent(lang)}</span>
             <span>{quizLanguage.colStatus(lang)}</span>
-            <span>{quizLanguage.colProgress(lang)}</span>
-            <span>{testMode ? quizLanguage.colRisk(lang) : ""}</span>
+            <span>
+              {passPercent !== null
+                ? quizLanguage.colBest(lang)
+                : quizLanguage.colProgress(lang)}
+            </span>
+            <span>
+              {passPercent !== null
+                ? quizLanguage.colTries(lang)
+                : testMode
+                  ? quizLanguage.colRisk(lang)
+                  : ""}
+            </span>
             <span>{quizLanguage.colLastSeen(lang)}</span>
           </li>
           {rows.map((row) => {
             const pct = row.questionCount
               ? Math.round((row.answeredCount / row.questionCount) * 100)
               : 0;
+            const practice = passPercent !== null ? row.practice : null;
+            const practising = practice && row.status === "ANSWERING";
             return (
               <li key={row.studentOnAssignmentId}>
                 <button
@@ -173,23 +223,44 @@ export default function QuizMonitor({
                   </span>
                   <span>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_CLASS[row.status]}`}
+                      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                        practising && !practice.passed
+                          ? "bg-warning-color/20 text-icon-color"
+                          : STATUS_CLASS[row.status]
+                      }`}
                     >
-                      {quizLanguage.status(lang, row.status)}
+                      {practising
+                        ? practice.passed
+                          ? quizLanguage.passedNotIn(lang)
+                          : quizLanguage.stillTrying(lang)
+                        : quizLanguage.status(lang, row.status)}
                     </span>
                   </span>
-                  <span className="col-span-2 flex items-center gap-2 md:col-span-1">
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
-                      <span
-                        className="block h-full rounded-full bg-primary-color"
-                        style={{ width: `${pct}%` }}
-                      />
+                  {practice && passPercent !== null ? (
+                    <BestScore
+                      best={practice.bestPercent}
+                      passPercent={passPercent}
+                      passed={practice.passed}
+                    />
+                  ) : (
+                    <span className="col-span-2 flex items-center gap-2 md:col-span-1">
+                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
+                        <span
+                          className="block h-full rounded-full bg-primary-color"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </span>
+                      <span className="w-12 text-right text-xs text-icon-color/60">
+                        {row.answeredCount}/{row.questionCount}
+                      </span>
                     </span>
-                    <span className="w-12 text-right text-xs text-icon-color/60">
-                      {row.answeredCount}/{row.questionCount}
-                    </span>
-                  </span>
+                  )}
                   <span>
+                    {practice && (
+                      <span className="text-sm text-icon-color/60">
+                        {quizLanguage.triesCount(lang, practice.tryCount)}
+                      </span>
+                    )}
                     {testMode && (
                       <RiskBadge score={row.riskScore} language={lang} />
                     )}

@@ -311,6 +311,7 @@ test("make-a-quiz handlers: POST /v1/assignments makes a quiz as the server does
     shuffleOptions: false,
     testMode: false,
     showAnswersAfterSubmit: false,
+    passPercent: null,
   });
   const rows = store().studentOnAssignments.filter((r) => r.assignmentId === quiz.id);
   assert.equal(rows.length, 10);

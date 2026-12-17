@@ -354,6 +354,12 @@ export default function LiveSetupSheet({
             </p>
           </div>
 
+          {settings.access === "SUBJECT" &&
+            typeof assignment.quizSettings?.passPercent === "number" && (
+              <p className="mb-2 rounded-xl border border-primary-color/20 bg-primary-color/5 px-3 py-2 text-xs leading-snug text-icon-color">
+                {t.selfStudyNote(lang, assignment.quizSettings.passPercent)}
+              </p>
+            )}
           {hidden && (
             <p className="rounded-xl bg-gray-100 px-3 py-2 text-xs leading-snug text-icon-color/80">
               {t.hiddenByLive(lang)}

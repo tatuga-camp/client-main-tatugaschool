@@ -52,7 +52,7 @@ function client() {
 const statLabel = (label: string) =>
   `<div class="text-xs text-icon-color/60">${label}</div>`;
 
-function renderMonitor(testMode: boolean) {
+function renderMonitor(testMode: boolean, over: Partial<QuizMonitorView> = {}) {
   const c = client();
   const view: QuizMonitorView = {
     assignmentId: "quiz1",
@@ -61,6 +61,7 @@ function renderMonitor(testMode: boolean) {
     locked: false,
     serverNow: "2026-10-09T00:00:30.000Z",
     rows: [row("a")],
+    ...over,
   };
   c.setQueryData(keyQuiz.monitor("quiz1"), view);
   return renderToStaticMarkup(
@@ -85,6 +86,20 @@ test("Monitor with Test mode on: risk column, risk badge, Away-now and High-risk
   assert.ok(html.includes(statLabel("Away now")));
   assert.ok(html.includes(statLabel("High risk")));
   assert.ok(html.includes("72%"));
+});
+
+test("Monitor of a self-study quiz: best score, tries and who may hand in", () => {
+  const practising = (id: string, tryCount: number, bestPercent: number | null, passed: boolean) =>
+    row(id, { status: "ANSWERING", riskScore: null, practice: { tryCount, bestPercent, passed } });
+  const html = renderMonitor(false, {
+    passPercent: 80,
+    rows: [practising("a", 4, 40, false), practising("b", 1, 80, true)],
+  });
+  assert.ok(html.includes(">Best score<"));
+  assert.ok(html.includes("40%") && html.includes("4 tries") && html.includes("1 try<"));
+  assert.ok(html.includes("Still trying"));
+  assert.ok(html.includes("Passed, not handed in"));
+  assert.ok(html.includes(statLabel("Passed 80%")));
 });
 
 const question = (id: string, points: number): AssignmentOnQuiz => ({
