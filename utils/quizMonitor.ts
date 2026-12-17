@@ -36,6 +36,8 @@ export type MonitorStats = {
   away: number;
   submitted: number;
   highRisk: number;
+  /** Self-study: best try at or above the pass mark, handed in or not. */
+  passed: number;
 };
 
 export function monitorStats(rows: QuizMonitorRow[]): MonitorStats {
@@ -46,6 +48,7 @@ export function monitorStats(rows: QuizMonitorRow[]): MonitorStats {
     away: rows.filter((r) => r.status === "AWAY").length,
     submitted: rows.filter((r) => r.status === "SUBMITTED").length,
     highRisk: rows.filter((r) => riskBand(r.riskScore) === "HIGH").length,
+    passed: rows.filter((r) => r.practice?.passed).length,
   };
 }
 

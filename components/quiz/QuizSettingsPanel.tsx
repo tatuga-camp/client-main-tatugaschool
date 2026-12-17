@@ -19,7 +19,50 @@ const DEFAULTS: QuizSettings = {
   shuffleOptions: false,
   testMode: false,
   showAnswersAfterSubmit: false,
+  passPercent: null,
 };
+
+const DEFAULT_PASS_PERCENT = 80;
+
+/** Keeps what is being typed; an empty or out-of-range number is put right on leaving. */
+function PassMarkInput({
+  value,
+  onChange,
+  disabled,
+  label,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  disabled: boolean;
+  label: string;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const parsed = Math.round(Number(draft));
+  const valid = draft.trim() !== "" && parsed >= 1 && parsed <= 100;
+  return (
+    <span className="flex shrink-0 items-center gap-2 text-icon-color">
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={100}
+        aria-label={label}
+        aria-invalid={!valid}
+        disabled={disabled}
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const n = Math.round(Number(e.target.value));
+          if (e.target.value.trim() !== "" && n >= 1 && n <= 100) onChange(n);
+        }}
+        onBlur={() => setDraft(String(value))}
+        className="main-input w-20 text-center"
+      />
+      %
+    </span>
+  );
+}
 
 type Form = {
   description: string;
@@ -72,6 +115,25 @@ export default function QuizSettingsPanel({
     value: QuizSettings[K],
   ) => setForm((f) => ({ ...f, settings: { ...f.settings, [key]: value } }));
 
+  const selfStudy = form.settings.passPercent !== null;
+  // A new order on every try is the point of repeating, so both shuffles come
+  // on with it (the teacher can switch them off). No clock and no Test mode:
+  // the server switches those off too.
+  const setSelfStudy = (on: boolean) =>
+    setForm((f) => ({
+      ...f,
+      settings: on
+        ? {
+            ...f.settings,
+            passPercent: DEFAULT_PASS_PERCENT,
+            timeLimitMinutes: null,
+            testMode: false,
+            shuffleQuestions: true,
+            shuffleOptions: true,
+          }
+        : { ...f.settings, passPercent: null },
+    }));
+
   const save = async () => {
     if (beginDateMissing || disabled) return;
     try {
@@ -107,6 +169,7 @@ export default function QuizSettingsPanel({
     checked: boolean,
     onChange: (v: boolean) => void,
     hint?: string,
+    off = false,
   ) => (
     <div className="flex items-start justify-between gap-4 py-3">
       <div>
@@ -115,7 +178,11 @@ export default function QuizSettingsPanel({
           <p className="mt-1 max-w-prose text-sm text-icon-color/60">{hint}</p>
         )}
       </div>
-      <Switch checked={checked} setChecked={onChange} disabled={disabled} />
+      <Switch
+        checked={checked}
+        setChecked={onChange}
+        disabled={disabled || off}
+      />
     </div>
   );
 
@@ -201,6 +268,38 @@ export default function QuizSettingsPanel({
         </div>
       </section>
 
+      <section className="rounded-2xl border border-gray-100 bg-white px-4 py-1">
+        {toggle(
+          quizLanguage.selfStudy(lang),
+          selfStudy,
+          setSelfStudy,
+          quizLanguage.selfStudyHint(lang),
+        )}
+        {form.settings.passPercent !== null && (
+          <div className="border-t border-gray-100 py-3">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <div className="font-medium text-icon-color">
+                  {quizLanguage.passMark(lang)}
+                </div>
+                <p className="mt-1 text-sm text-icon-color/60">
+                  {quizLanguage.passMarkHint(lang)}
+                </p>
+              </div>
+              <PassMarkInput
+                label={quizLanguage.passMark(lang)}
+                value={form.settings.passPercent}
+                onChange={(v) => setSetting("passPercent", v)}
+                disabled={disabled}
+              />
+            </div>
+            <p className="mt-3 rounded-xl bg-primary-color/5 px-3 py-2 text-sm text-icon-color/80">
+              {quizLanguage.selfStudyNotes(lang)}
+            </p>
+          </div>
+        )}
+      </section>
+
       <section className="rounded-2xl border border-gray-100 bg-white p-4">
         <h3 className="mb-3 font-semibold text-icon-color">
           {quizLanguage.scoring(lang)}
@@ -224,7 +323,7 @@ export default function QuizSettingsPanel({
             data-guide="quiz-time-limit"
             min={1}
             max={600}
-            disabled={disabled}
+            disabled={disabled || selfStudy}
             value={form.settings.timeLimitMinutes ?? ""}
             onChange={(e) =>
               setSetting(
@@ -237,7 +336,9 @@ export default function QuizSettingsPanel({
             className="main-input w-40"
           />
           <span className="text-xs font-normal text-icon-color/50">
-            {quizLanguage.timeLimitHint(lang)}
+            {selfStudy
+              ? quizLanguage.selfStudyTurnsOff(lang)
+              : quizLanguage.timeLimitHint(lang)}
           </span>
         </label>
       </section>
@@ -247,7 +348,10 @@ export default function QuizSettingsPanel({
           quizLanguage.testMode(lang),
           form.settings.testMode,
           (v) => setSetting("testMode", v),
-          quizLanguage.testModeHint(lang),
+          selfStudy
+            ? quizLanguage.selfStudyTurnsOff(lang)
+            : quizLanguage.testModeHint(lang),
+          selfStudy,
         )}
         {toggle(
           quizLanguage.shuffleQuestions(lang),

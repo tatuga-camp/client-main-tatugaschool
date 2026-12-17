@@ -154,6 +154,7 @@ export const DEFAULT_QUIZ_SETTINGS: QuizSettings = {
   shuffleOptions: false,
   testMode: false,
   showAnswersAfterSubmit: false,
+  passPercent: null,
 };
 
 /** quiz-settings.ts withDefaultQuizSettings / mergeQuizSettings. */

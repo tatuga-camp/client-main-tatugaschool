@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { quizLanguage } from "../../data/languages";
+import { quizLanguage, quizLiveLanguage } from "../../data/languages";
 import { quizErrorAlertOptions } from "./quizErrorAlert";
 
 test("a 400 from the score override surfaces the server's error and message", () => {
@@ -38,4 +38,16 @@ test("a 409 QUIZ_GENERATING gets the localized generation-lock message", () => {
 
 test("an unknown error still produces an alert", () => {
   assert.equal(quizErrorAlertOptions(undefined, "en").title, "Error");
+});
+
+test("a 409 QUIZ_LIVE_RUNNING gets the localized live-game lock message", () => {
+  for (const lang of ["en", "th"] as const) {
+    const opts = quizErrorAlertOptions(
+      { statusCode: 409, error: "Conflict", message: "QUIZ_LIVE_RUNNING" },
+      lang,
+    );
+    assert.equal(opts.icon, "warning");
+    assert.equal(opts.title, quizLiveLanguage.editLockedByLive(lang));
+    assert.equal(opts.text, undefined);
+  }
 });

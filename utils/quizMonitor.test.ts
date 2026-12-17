@@ -72,6 +72,7 @@ test("monitorStats counts", () => {
     away: 1,
     submitted: 1,
     highRisk: 1,
+    passed: 0,
   });
 });
 

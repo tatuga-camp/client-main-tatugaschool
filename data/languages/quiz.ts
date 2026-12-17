@@ -254,6 +254,21 @@ export const quizLanguage = {
     "Students can see their score",
     "นักเรียนดูคะแนนของตนเองได้",
   ),
+  selfStudy: t("Self-study", "โหมดฝึกทำเอง"),
+  selfStudyHint: t(
+    "Students try again until they reach the pass mark. Only then can they hand in, with their best score.",
+    "นักเรียนทำซ้ำได้จนกว่าจะถึงเกณฑ์ผ่าน แล้วจึงส่งงานได้ด้วยคะแนนที่ดีที่สุด",
+  ),
+  passMark: t("Pass mark", "เกณฑ์ผ่าน"),
+  passMarkHint: t(
+    "Share of the quiz's points, 1 to 100",
+    "ร้อยละของคะแนนเต็ม 1 ถึง 100",
+  ),
+  selfStudyTurnsOff: t("Off while Self-study is on.", "ปิดไว้ขณะเปิดโหมดฝึกทำเอง"),
+  selfStudyNotes: t(
+    "Students always see their practice score. The due date does not hand the quiz in for them, and nothing goes to the Grade table until they hand in.",
+    "นักเรียนเห็นคะแนนฝึกของตนเองเสมอ เมื่อถึงกำหนดส่งระบบจะไม่ส่งให้อัตโนมัติ และคะแนนจะไปตารางคะแนนเมื่อนักเรียนกดส่งเท่านั้น",
+  ),
   saveSettings: t("Save settings", "บันทึกการตั้งค่า"),
 
   // Monitor tab
@@ -268,6 +283,14 @@ export const quizLanguage = {
   colProgress: t("Progress", "ความคืบหน้า"),
   colRisk: t("Risk", "ความเสี่ยง"),
   colLastSeen: t("Last seen", "เห็นล่าสุด"),
+  colBest: t("Best score", "คะแนนดีที่สุด"),
+  colTries: t("Tries", "จำนวนครั้ง"),
+  triesCount: (l: Language, n: number) =>
+    l === "th" ? `${n} ครั้ง` : `${n} ${n === 1 ? "try" : "tries"}`,
+  statPassed: (l: Language, percent: number) =>
+    l === "th" ? `ผ่าน ${percent}% แล้ว` : `Passed ${percent}%`,
+  stillTrying: t("Still trying", "กำลังฝึก"),
+  passedNotIn: t("Passed, not handed in", "ผ่านแล้ว ยังไม่ส่ง"),
   noStudents: t(
     "No students are assigned yet",
     "ยังไม่มีนักเรียนที่ได้รับมอบหมาย",

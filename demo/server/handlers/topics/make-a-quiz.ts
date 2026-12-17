@@ -470,6 +470,17 @@ function invalidQuizSettings(value: unknown): DemoResponse | null {
       return badRequest("quizSettings.timeLimitMinutes must not be greater than 600");
     }
   }
+  if (
+    value.passPercent !== undefined &&
+    value.passPercent !== null &&
+    !(
+      Number.isInteger(value.passPercent) &&
+      Number(value.passPercent) >= 1 &&
+      Number(value.passPercent) <= 100
+    )
+  ) {
+    return badRequest("quizSettings.passPercent must be between 1 and 100");
+  }
   for (const key of [
     "shuffleQuestions",
     "shuffleOptions",
