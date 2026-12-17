@@ -38,9 +38,13 @@ export type LiveYou = {
   playerId: string; name: string; photo: string; gameScore: number; place: number;
   gapToNext: number | null; nextName: string | null; last: LiveLast | null; answeredCurrent: boolean;
 };
-export type LiveFinal = { standings: LiveStanding[]; playedAll: boolean; gradesSaved: boolean };
+/** A class game's grade write: written = scores saved, kept = a better score was already there, notGraded = no grade (no work record, not assigned, or a teacher override). */
+export type LiveGradeCounts = { written: number; kept: number; notGraded: number };
+/** grades is present once a class game's grades were written (or tried); gradesSaved says whether every student was handled. */
+export type LiveFinal = { standings: LiveStanding[]; playedAll: boolean; gradesSaved: boolean; grades?: LiveGradeCounts };
 export type LiveAnswer = { question: number; choices?: number[]; blanks?: string[] };
-export type LiveAnswerAck = { ok: true } | { ok: false; reason: 'late' | 'duplicate' | 'phase' | 'shape' | 'kicked' };
+/** busy: the server could not take the answer just now (rate limit or a hiccup), not a time-up; send it again once. */
+export type LiveAnswerAck = { ok: true } | { ok: false; reason: 'late' | 'duplicate' | 'phase' | 'shape' | 'kicked' | 'busy' };
 export type HostAction = 'next' | 'pause' | 'resume' | 'skip' | 'end';
 /** The step a host action was sent from: the server refuses it ('phase') once the game has left that step. */
 export type LiveStep = { phase: LivePhase; questionIndex: number };

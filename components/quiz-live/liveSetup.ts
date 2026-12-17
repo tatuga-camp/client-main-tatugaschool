@@ -50,9 +50,18 @@ export function hiddenByLive(
   );
 }
 
-export type CreateLiveError = "empty" | "needs-published" | "already-running";
+export type CreateLiveError =
+  | "empty"
+  | "needs-published"
+  | "already-running"
+  | "locked"
+  | "archived";
 
-/** The server's known refusals of POST v1/live-quiz, or null for anything else. */
+/**
+ * The server's known refusals of POST v1/live-quiz, or null for anything else.
+ * A class game in a locked or archived subject is refused with the 403
+ * messages every other write in that subject gets.
+ */
 export function createLiveError(error: unknown): CreateLiveError | null {
   const message = (error as { message?: unknown } | null | undefined)?.message;
   switch (message) {
@@ -62,6 +71,10 @@ export function createLiveError(error: unknown): CreateLiveError | null {
       return "needs-published";
     case "LIVE_ALREADY_RUNNING":
       return "already-running";
+    case "Subject is locked. Cannot make any changes!":
+      return "locked";
+    case "Subject is archived. It is read-only.":
+      return "archived";
     default:
       return null;
   }

@@ -16,6 +16,12 @@ export const quizLiveLanguage = {
     ),
   blockArchived: (l: Language) =>
     pick(l, "This subject is archived", "รายวิชานี้ถูกเก็บถาวรแล้ว"),
+  createLocked: (l: Language) =>
+    pick(
+      l,
+      "This subject is locked, so a class game cannot save scores. Choose “Anyone with the QR code” to play without saving.",
+      "รายวิชานี้ถูกล็อก เกมในห้องจึงบันทึกคะแนนไม่ได้ เลือก “ใครก็ได้ที่มี QR code” เพื่อเล่นโดยไม่บันทึกคะแนน",
+    ),
   blockGenerating: (l: Language) =>
     pick(
       l,
@@ -170,6 +176,12 @@ export const quizLiveLanguage = {
     ),
   dontSave: (l: Language) => pick(l, "Don't save", "ไม่บันทึก"),
   save: (l: Language) => pick(l, "Save", "บันทึก"),
+  gradeCounts: (l: Language, written: number, kept: number, notGraded: number) =>
+    pick(
+      l,
+      `${written} saved · ${kept} kept a higher score · ${notGraded} not graded`,
+      `บันทึก ${written} คน · คงคะแนนเดิมที่สูงกว่า ${kept} คน · ไม่ได้ให้คะแนน ${notGraded} คน`,
+    ),
   gradesPublic: (l: Language) =>
     pick(
       l,

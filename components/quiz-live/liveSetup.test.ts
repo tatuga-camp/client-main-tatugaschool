@@ -67,6 +67,16 @@ test("createLiveError maps the server's create refusals and nothing else", async
   assert.equal(createLiveError({ statusCode: 400, message: "LIVE_QUIZ_EMPTY" }), "empty");
   assert.equal(createLiveError({ statusCode: 400, message: "LIVE_NEEDS_PUBLISHED" }), "needs-published");
   assert.equal(createLiveError({ statusCode: 409, message: "LIVE_ALREADY_RUNNING" }), "already-running");
+  // A class game in a locked or archived subject (server live-quiz.service create).
+  assert.equal(
+    createLiveError({ statusCode: 403, message: "Subject is locked. Cannot make any changes!" }),
+    "locked",
+  );
+  assert.equal(
+    createLiveError({ statusCode: 403, message: "Subject is archived. It is read-only." }),
+    "archived",
+  );
+  assert.equal(createLiveError({ statusCode: 403, message: "Forbidden" }), null);
   assert.equal(createLiveError({ statusCode: 500, message: "Internal server error" }), null);
   assert.equal(createLiveError(undefined), null);
 });

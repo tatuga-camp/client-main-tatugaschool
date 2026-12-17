@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canSaveAtFinal, endPrompt, gameStillOpen, playedQuestions, readyToAskEnd } from "./endGame";
+import {
+  canSaveAtFinal,
+  endPrompt,
+  failedSaveOnLoad,
+  gameStillOpen,
+  playedQuestions,
+  readyToAskEnd,
+} from "./endGame";
 import type { LiveFinal, LiveState } from "../../interfaces/LiveQuiz";
 
 function stateOf(
@@ -74,6 +81,16 @@ test("canSaveAtFinal: a failed save can be sent again at ended", () => {
   // Saved on the retry: the button goes.
   assert.equal(canSaveAtFinal(ended, finalOf(true, true), true), false);
   assert.equal(canSaveAtFinal(stateOf("ended", "PUBLIC", 4), finalOf(true, false), true), false);
+});
+
+test("failedSaveOnLoad: a class game first seen at ended is a failed save to retry", () => {
+  assert.equal(failedSaveOnLoad(stateOf("ended", "SUBJECT", 2)), true);
+  assert.equal(failedSaveOnLoad(stateOf("ended", "PUBLIC", 2)), false);
+  assert.equal(failedSaveOnLoad(stateOf("final", "SUBJECT", 4)), false);
+  assert.equal(failedSaveOnLoad(stateOf("board", "SUBJECT", 2)), false);
+  // After a reload the page passes it as saveAsked, so the retry button shows.
+  const ended = stateOf("ended", "SUBJECT", 2);
+  assert.equal(canSaveAtFinal(ended, finalOf(false, false), failedSaveOnLoad(ended)), true);
 });
 
 test("endPrompt asks about saving a SUBJECT game ended early", () => {

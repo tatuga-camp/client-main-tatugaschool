@@ -10,12 +10,13 @@ import LiveAvatar from "./LiveAvatar";
 
 /**
  * Where a student who cannot scan types the code: the student app's
- * "Join a live quiz" box on /welcome, shown without the protocol.
+ * code page /live (the same box as on /welcome, shorter to type off a
+ * projector), shown without the protocol.
  * Null when the student app's address is not configured.
  */
 export function codeEntryPlace(studentUrl: string | undefined): string | null {
   const host = (studentUrl ?? "").trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  return host ? `${host}/welcome` : null;
+  return host ? `${host}/live` : null;
 }
 
 type Props = {

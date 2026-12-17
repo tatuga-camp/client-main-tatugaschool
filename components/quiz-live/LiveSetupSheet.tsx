@@ -54,6 +54,10 @@ export function createErrorText(kind: CreateLiveError, lang: Language): string {
       return t.blockNeedsPublished(lang);
     case "already-running":
       return t.alreadyStarting(lang);
+    case "locked":
+      return t.createLocked(lang);
+    case "archived":
+      return t.blockArchived(lang);
   }
 }
 

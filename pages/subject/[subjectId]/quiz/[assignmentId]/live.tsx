@@ -14,7 +14,7 @@ import HostQuestion from "../../../../../components/quiz-live/HostQuestion";
 import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
-import { canSaveAtFinal } from "../../../../../components/quiz-live/endGame";
+import { canSaveAtFinal, failedSaveOnLoad } from "../../../../../components/quiz-live/endGame";
 import { afterAck, canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
 import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
 import {
@@ -409,6 +409,14 @@ export default function LiveQuizHostPage({
     finalAtAsk.current = finalRef.current;
     setSaveAsked(true);
   };
+  // A reload loses saveAsked: a class game whose first state is ended was
+  // kept by the server only because its save failed, so offer the retry.
+  const firstStateSeen = useRef(false);
+  useEffect(() => {
+    if (!state || firstStateSeen.current) return;
+    firstStateSeen.current = true;
+    if (failedSaveOnLoad(state)) setSaveAsked(true);
+  }, [state]);
   useEffect(() => {
     if (!saveAsked || !final || final.gradesSaved || stateAccess !== "SUBJECT") return;
     if (final === finalAtAsk.current) return;

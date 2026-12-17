@@ -126,6 +126,16 @@ export default function HostFinal({
             : final.gradesSaved
               ? t.gradesSaved(lang)
               : t.gradesNotSaved(lang)}
+          {access === "SUBJECT" && final.grades && (
+            <span className="mt-0.5 block text-sm font-normal text-white/80">
+              {t.gradeCounts(
+                lang,
+                final.grades.written,
+                final.grades.kept,
+                final.grades.notGraded,
+              )}
+            </span>
+          )}
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-3 pb-2">

@@ -37,6 +37,16 @@ export function canSaveAtFinal(
 }
 
 /**
+ * The first state a host page sees after loading is a class game at ended:
+ * the server keeps such a game only when a save was asked for and failed
+ * (LiveQuizService.active), so a reload treats the save as already asked and
+ * offers the retry. A game ended with Don't save is removed, never loaded.
+ */
+export function failedSaveOnLoad(first: Pick<LiveState, "phase" | "settings">): boolean {
+  return first.phase === "ended" && first.settings.access === "SUBJECT";
+}
+
+/**
  * Questions whose answer has been revealed so far. Not meaningful at final,
  * where it returns the total even when questions were skipped.
  */

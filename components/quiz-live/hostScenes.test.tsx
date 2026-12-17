@@ -359,8 +359,8 @@ test("every quiz-live string has English and Thai text", () => {
 
 test("codeEntryPlace: the student app's code box without the protocol", async () => {
   const { codeEntryPlace } = await import("./HostLobby");
-  assert.equal(codeEntryPlace("https://student.tatugaschool.com/"), "student.tatugaschool.com/welcome");
-  assert.equal(codeEntryPlace("http://localhost:8181"), "localhost:8181/welcome");
+  assert.equal(codeEntryPlace("https://student.tatugaschool.com/"), "student.tatugaschool.com/live");
+  assert.equal(codeEntryPlace("http://localhost:8181"), "localhost:8181/live");
   assert.equal(codeEntryPlace(undefined), null);
   assert.equal(codeEntryPlace(""), null);
 });
@@ -373,7 +373,7 @@ test("HostLobby tells a student who cannot scan where to type the code", async (
     const html = renderToStaticMarkup(
       <HostLobby lang="en" title="Quiz" code="482913" token="tok" players={[]} onStart={noop} starting={false} onKick={noop} />,
     );
-    assert.ok(html.includes(t.orTypeCodeAt("en", "student.tatugaschool.com/welcome")));
+    assert.ok(html.includes(t.orTypeCodeAt("en", "student.tatugaschool.com/live")));
   } finally {
     if (before === undefined) delete process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL;
     else process.env.NEXT_PUBLIC_STUDENT_CLIENT_URL = before;
@@ -431,6 +431,25 @@ test("HostFinal says whether scores reached the Grade table, and links to it onl
   assert.ok(pub.includes("Public game: scores are not saved to the Grade table"));
   assert.ok(!pub.includes("menu=Grade"));
   assert.ok(pub.includes("P4"));
+  assert.ok(!saved.includes(" kept a higher score"));
+});
+
+test("HostFinal shows how many class scores were written, kept or not graded", async () => {
+  const { default: HostFinal } = await import("./HostFinal");
+  const grades = { written: 3, kept: 2, notGraded: 1 };
+  const mk = (access: "SUBJECT" | "PUBLIC") =>
+    renderToStaticMarkup(
+      <HostFinal
+        lang="th"
+        title="Quiz"
+        final={{ standings: [], playedAll: true, gradesSaved: true, grades }}
+        access={access}
+        subjectId="sub1"
+        assignmentId="as1"
+      />,
+    );
+  assert.ok(mk("SUBJECT").includes(t.gradeCounts("th", 3, 2, 1)));
+  assert.ok(!mk("PUBLIC").includes(t.gradeCounts("th", 3, 2, 1)));
 });
 
 test("HostFinal offers Save only for an unsaved class game when the page passes onSave", async () => {
