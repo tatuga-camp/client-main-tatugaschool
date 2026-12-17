@@ -130,6 +130,25 @@ class FakeSocket {
     this.connected = true;
     this.fire("connect");
   }
+  /** What the hook emitted with an ack, and how the fake server answers. */
+  emitted: { event: string; payload: unknown; timeoutMs: number | null }[] = [];
+  ackWith: unknown = { ok: true };
+  private nextTimeout: number | null = null;
+  timeout(ms: number) {
+    this.nextTimeout = ms;
+    return this;
+  }
+  emitWithAck(event: string, payload: unknown) {
+    this.emitted.push({ event, payload, timeoutMs: this.nextTimeout });
+    this.nextTimeout = null;
+    return this.ackWith instanceof Error
+      ? Promise.reject(this.ackWith)
+      : Promise.resolve(this.ackWith);
+  }
+  serverDrop() {
+    this.connected = false;
+    this.fire("disconnect", "io server disconnect");
+  }
   transportDrop() {
     this.connected = false;
     this.fire("disconnect", "transport close");
@@ -287,5 +306,129 @@ test("connect errors after a first connect keep reconnecting", () => {
   assert.equal(s.active, true);
   s.serverConnect();
   assert.equal(h.result.current.status, "live");
+  h.unmount();
+});
+
+test("the host socket is WebSocket-only, on /live-quiz, with the ticket in the handshake", () => {
+  const before = process.env.NEXT_PUBLIC_SERVER_URL;
+  process.env.NEXT_PUBLIC_SERVER_URL = "https://api.example.com/";
+  try {
+    const h = renderHook(() => useLiveQuizHost("TICKET"));
+    const s = sockets[0];
+    assert.equal(s.url, "https://api.example.com/live-quiz");
+    assert.deepEqual(s.opts.transports, ["websocket"]);
+    assert.deepEqual(s.opts.auth, { ticket: "TICKET" });
+    h.unmount();
+  } finally {
+    if (before === undefined) delete process.env.NEXT_PUBLIC_SERVER_URL;
+    else process.env.NEXT_PUBLIC_SERVER_URL = before;
+  }
+});
+
+test("no ticket yet: no socket is opened", () => {
+  const h = renderHook(() => useLiveQuizHost(null));
+  assert.equal(sockets.length, 0);
+  assert.equal(h.result.current.state, null);
+  h.unmount();
+});
+
+test("the reveal stays through the board and is cleared by the next intro", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  const reveal = {
+    questionIndex: 0,
+    correctChoices: [1],
+    acceptedAnswers: [],
+    choiceCounts: [0, 2],
+    top: [],
+  };
+  s.fire("state", stateAt("reveal", 0, 5));
+  s.fire("reveal", reveal);
+  s.fire("state", stateAt("board", 0, 6));
+  assert.deepEqual(h.result.current.reveal, reveal);
+  s.fire("state", stateAt("intro", 1, 7));
+  assert.equal(h.result.current.reveal, null);
+  h.unmount();
+});
+
+test("a host that reloads in the board phase gets the board's reveal (server re-sends it on connect)", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  // The gateway sends state, then reveal, to a socket that connects mid-board.
+  s.fire("state", stateAt("board", 2, 20));
+  s.fire("reveal", { questionIndex: 2, correctChoices: [0], acceptedAnswers: [], choiceCounts: [1], top: [] });
+  assert.equal(h.result.current.reveal?.questionIndex, 2);
+  h.unmount();
+});
+
+test("server drops are retried a few times, a state resets the count, then the game is gone", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  for (let i = 0; i < 3; i++) {
+    s.serverDrop();
+    assert.equal(h.result.current.status, "reconnecting");
+    mock.timers.tick(1000);
+    s.serverConnect();
+  }
+  // A received state resets the count: three more drops are retried.
+  s.fire("state", stateAt("open", 0, 1));
+  for (let i = 0; i < 3; i++) {
+    s.serverDrop();
+    assert.equal(h.result.current.status, "reconnecting");
+    mock.timers.tick(1000);
+    s.serverConnect();
+  }
+  // No state since: the fourth drop in a row is final.
+  s.serverDrop();
+  assert.equal(h.result.current.status, "gone");
+  h.unmount();
+});
+
+test("act sends host:action with the step for next, with an 8 s ack timeout", async () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  const ack = await h.result.current.act("next", undefined, { phase: "closed", questionIndex: 3 });
+  assert.deepEqual(ack, { ok: true });
+  assert.deepEqual(s.emitted, [
+    {
+      event: "host:action",
+      payload: { action: "next", from: { phase: "closed", questionIndex: 3 } },
+      timeoutMs: 8000,
+    },
+  ]);
+  s.ackWith = { ok: false, reason: "phase" };
+  assert.deepEqual(await h.result.current.act("end", true), { ok: false, reason: "phase" });
+  assert.deepEqual(s.emitted[1].payload, { action: "end", save: true });
+  h.unmount();
+});
+
+test("kick and sound use their own events", async () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  await h.result.current.kick("p9");
+  await h.result.current.setSound(false);
+  assert.deepEqual(
+    s.emitted.map((e) => [e.event, e.payload]),
+    [
+      ["host:kick", { playerId: "p9" }],
+      ["host:sound", { sound: false }],
+    ],
+  );
+  h.unmount();
+});
+
+test("an action while disconnected, or one whose ack times out, answers 'gone'", async () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  assert.deepEqual(await h.result.current.act("next"), { ok: false, reason: "gone" });
+  assert.equal(s.emitted.length, 0, "nothing sent before the socket connects");
+  s.serverConnect();
+  s.ackWith = new Error("operation has timed out");
+  assert.deepEqual(await h.result.current.act("pause"), { ok: false, reason: "gone" });
   h.unmount();
 });
