@@ -117,8 +117,8 @@ const steps: DemoStep[] = [
   {
     id: "time-limit",
     kind: "data",
-    // Save settings carries its name only while a typed time limit is unsaved
-    // (components/quiz/QuizSettingsPanel.tsx); the input is ringed before that.
+    // The header's save button carries this name only while a typed time limit is
+    // unsaved (the quiz editor page); the input is ringed before that.
     target: towardsQuizTab("settings", ["quiz-save-settings", "quiz-time-limit"]),
     title: t.stepTimeLimitTitle,
     body: t.stepTimeLimitBody,

@@ -33,8 +33,8 @@ export const makeAQuizLanguage = {
     language === "th" ? "กำหนดเวลาทำแบบทดสอบ" : "Set a time limit",
   stepTimeLimitBody: (language: Language) =>
     language === "th"
-      ? "เปิดแท็บตั้งค่า ใส่จำนวนนาทีในช่องจำกัดเวลา (เช่น 10) แล้วกดบันทึกการตั้งค่า เปิดโหมดสอบด้วยหากต้องการดูการตรวจจับการออกจากหน้าจอ"
-      : "Open Settings, type a number of minutes under Time limit (for example 10), then press Save settings. Turn on Test mode as well to see how leaving the screen is tracked.",
+      ? "เปิดแท็บตั้งค่า ใส่จำนวนนาทีในช่องจำกัดเวลา (เช่น 10) แล้วกดบันทึกการเปลี่ยนแปลงที่ด้านบน เปิดโหมดสอบด้วยหากต้องการดูการตรวจจับการออกจากหน้าจอ"
+      : "Open Settings, type a number of minutes under Time limit (for example 10), then press Save Change at the top. Turn on Test mode as well to see how leaving the screen is tracked.",
 
   stepPublishTitle: (language: Language) =>
     language === "th" ? "เผยแพร่แบบทดสอบ" : "Publish the quiz",

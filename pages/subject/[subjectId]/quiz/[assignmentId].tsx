@@ -8,7 +8,10 @@ import { MdQuiz } from "react-icons/md";
 import Swal from "sweetalert2";
 import QuestionList from "../../../../components/quiz/QuestionList";
 import QuizMonitor from "../../../../components/quiz/QuizMonitor";
-import QuizSettingsPanel from "../../../../components/quiz/QuizSettingsPanel";
+import QuizSettingsPanel, {
+  SaveSettings,
+  UnsavedSettings,
+} from "../../../../components/quiz/QuizSettingsPanel";
 import { showQuizError } from "../../../../components/quiz/quizErrorAlert";
 import ArchivedSubjectBanner from "../../../../components/subject/ArchivedSubjectBanner";
 import ClassStudentAssignWork from "../../../../components/subject/ClassStudentAssignWork";
@@ -145,17 +148,36 @@ export default function QuizEditorPage({
   // Every question card registers "save now"; leaving saves first and only
   // asks when something still can't be saved.
   const saveAllRef = useRef<(() => Promise<number>) | null>(null);
-  const saveAll = async () => (saveAllRef.current ? saveAllRef.current() : 0);
+  const saveQuestions = async () =>
+    saveAllRef.current ? saveAllRef.current() : 0;
+  // The settings form stays mounted on every tab, so its edits survive a tab
+  // switch and the header's button can always save them.
+  const saveSettingsRef = useRef<SaveSettings | null>(null);
+  const [unsavedSettings, setUnsavedSettings] = useState<UnsavedSettings>({
+    dirty: false,
+    timeLimitTyped: false,
+  });
+  const saveSettings = async () =>
+    saveSettingsRef.current ? saveSettingsRef.current() : "clean";
+  /** Saves questions and settings; resolves with how many could not be saved. */
+  const saveAll = async () => {
+    const questionsLeft = await saveQuestions();
+    return questionsLeft + ((await saveSettings()) === "failed" ? 1 : 0);
+  };
+  const hasUnsaved = dirtyIds.size > 0 || unsavedSettings.dirty;
   const { allowNextNavigation, requestLeave } = useUnsavedQuizGuard({
-    enabled: dirtyIds.size > 0,
+    enabled: hasUnsaved,
     saveAll,
     language: lang,
   });
 
   /** True when everything saved, or the teacher chose to go on anyway. */
-  const confirmUnsaved = async (text: string, confirmButtonText: string) => {
-    if (dirtyIds.size === 0) return true;
-    const remaining = await saveAll();
+  const confirmUnsaved = async (
+    save: () => Promise<number>,
+    text: string,
+    confirmButtonText: string,
+  ) => {
+    const remaining = await save();
     if (remaining === 0) return true;
     const answer = await Swal.fire({
       title: quizLanguage.unsavedCount(lang, remaining),
@@ -170,8 +192,9 @@ export default function QuizEditorPage({
 
   const selectTab = async (next: Tab) => {
     if (next === tab) return;
-    if (tab === "questions") {
+    if (tab === "questions" && dirtyIds.size > 0) {
       const ok = await confirmUnsaved(
+        saveQuestions,
         quizLanguage.unsavedText(lang),
         quizLanguage.leaveAnyway(lang),
       );
@@ -218,17 +241,31 @@ export default function QuizEditorPage({
   const [savingChanges, setSavingChanges] = useState(false);
   useClickOutside(menuRef, () => setMenuOpen(false));
 
-  // Questions autosave, so "Save change" flushes the title and any card still dirty.
+  // Questions autosave, so "Save change" flushes the title, the settings and any
+  // card still dirty.
   const saveChanges = async () => {
     setSavingChanges(true);
     try {
       await saveTitle();
-      const remaining = await saveAll();
+      const remaining = await saveQuestions();
+      const settings = await saveSettings();
+      if (settings === "failed") {
+        // The form has said why; show the teacher where.
+        await selectTab("settings");
+        return;
+      }
       if (remaining > 0) {
         Swal.fire({
           icon: "warning",
           title: quizLanguage.unsavedCount(lang, remaining),
           text: quizLanguage.unsavedText(lang),
+        });
+      } else if (settings === "saved") {
+        Swal.fire({
+          icon: "success",
+          title: quizLanguage.saved(lang),
+          timer: 1200,
+          showConfirmButton: false,
         });
       }
     } finally {
@@ -239,8 +276,9 @@ export default function QuizEditorPage({
   const setStatus = async (next: "Draft" | "Published") => {
     if (!assignment.data || assignment.data.status === next || generating)
       return;
-    if (next === "Published") {
+    if (next === "Published" && hasUnsaved) {
       const ok = await confirmUnsaved(
+        saveAll,
         quizLanguage.unsavedPublishText(lang),
         quizLanguage.publishAnyway(lang),
       );
@@ -329,6 +367,8 @@ export default function QuizEditorPage({
   const questionCount = questions.data?.length ?? 0;
   const cannotPublish = !isPublished && questionCount === 0;
   const busy = update.isPending || savingChanges;
+  // A Draft with unsaved settings saves first; the button is Publish again after.
+  const headerSaves = isPublished || unsavedSettings.dirty;
   // A Draft can still be played with the public QR code, so the button only
   // blocks what no choice in the sheet can fix.
   const liveBlock = playLiveBlock({
@@ -386,7 +426,7 @@ export default function QuizEditorPage({
             <Link
               href={backHref}
               onClick={(e) => {
-                if (dirtyIds.size === 0) return;
+                if (!hasUnsaved) return;
                 // Save first (and warn only if needed) instead of letting the
                 // router start a navigation the guard would have to cancel.
                 e.preventDefault();
@@ -443,22 +483,28 @@ export default function QuizEditorPage({
               >
                 <button
                   type="button"
-                  data-guide="quiz-publish"
-                  onClick={() =>
-                    isPublished ? saveChanges() : setStatus("Published")
+                  data-guide={
+                    unsavedSettings.timeLimitTyped
+                      ? "quiz-save-settings"
+                      : "quiz-publish"
                   }
-                  disabled={busy || generating || cannotPublish}
+                  onClick={() =>
+                    headerSaves ? saveChanges() : setStatus("Published")
+                  }
+                  disabled={
+                    busy || generating || (!headerSaves && cannotPublish)
+                  }
                   title={
                     generating
                       ? quizLanguage.generationLocked(lang)
-                      : cannotPublish
+                      : !headerSaves && cannotPublish
                         ? quizLanguage.needQuestionsToPublish(lang)
                         : undefined
                   }
                   className="flex h-10 items-center justify-center gap-2 rounded-l-xl bg-primary-color px-5 text-sm font-semibold text-white transition hover:bg-primary-color-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy && <LoadingSpinner />}
-                  {isPublished
+                  {headerSaves
                     ? classworkHeadMenuBarDataLanguage.button.saveChange(lang)
                     : classworkHeadMenuBarDataLanguage.button.publish(lang)}
                 </button>
@@ -585,12 +631,14 @@ export default function QuizEditorPage({
               saveAllRef={saveAllRef}
             />
           )}
-          {tab === "settings" && (
+          <div className={tab === "settings" ? undefined : "hidden"}>
             <QuizSettingsPanel
               assignment={assignment.data}
               disabled={generating || archived}
+              saveRef={saveSettingsRef}
+              onUnsavedChange={setUnsavedSettings}
             />
-          )}
+          </div>
           {tab === "monitor" && <QuizMonitor assignmentId={assignmentId} />}
           {tab === "manageassigning" && (
             <ClassStudentAssignWork

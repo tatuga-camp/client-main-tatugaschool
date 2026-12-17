@@ -260,7 +260,7 @@ test("make-a-quiz: rings follow the page and the editor's tab", () => {
   assert.deepEqual(stepTargets(byId["time-limit"], quizRoute(fresh, quiz)), [
     "quiz-tab-settings",
   ]);
-  // Save settings first: it has that name only while a typed limit is unsaved.
+  // The header's save first: it has that name only while a typed limit is unsaved.
   assert.deepEqual(stepTargets(byId["time-limit"], quizRoute(fresh, quiz, "settings")), [
     "quiz-save-settings",
     "quiz-time-limit",

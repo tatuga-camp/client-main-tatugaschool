@@ -11,7 +11,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0];
 
 /**
  * Leaving the quiz editor (link, Back, browser back/forward) while question
- * cards are unsaved: save every valid card first, and only ask the teacher
+ * cards or settings are unsaved: save them first, and only ask the teacher
  * when something still can't be saved. Closing or reloading the tab shows
  * the browser's own prompt.
  */
@@ -21,7 +21,7 @@ export default function useUnsavedQuizGuard({
   language,
 }: {
   enabled: boolean;
-  /** Saves every card now; resolves with how many still are not saved. */
+  /** Saves everything now; resolves with how many changes still are not saved. */
   saveAll: () => Promise<number>;
   language: Language;
 }): {
