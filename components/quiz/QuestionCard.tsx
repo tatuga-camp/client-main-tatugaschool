@@ -24,6 +24,7 @@ import {
 } from "../../utils/questionAutosave";
 import { isSavedAs, saveBlocker, SaveBlocker } from "../../utils/quizPreview";
 import {
+  MAX_QUIZ_OPTIONS,
   commitPendingAnswers,
   convertQuestionType,
   newQuizId,
@@ -387,7 +388,12 @@ export default function QuestionCard({
               </li>
             ))}
           </ul>
-          {!locked && draft.options.length < 20 && (
+          {!locked && draft.options.length >= MAX_QUIZ_OPTIONS && (
+            <p className="text-sm text-icon-color/60">
+              {quizLanguage.maxOptions(lang)}
+            </p>
+          )}
+          {!locked && draft.options.length < MAX_QUIZ_OPTIONS && (
             <button
               type="button"
               onClick={() =>

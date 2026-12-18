@@ -111,6 +111,7 @@ export const quizLanguage = {
   points: t("Points", "คะแนน"),
   option: t("Option", "ตัวเลือก"),
   addOption: t("Add option", "เพิ่มตัวเลือก"),
+  maxOptions: t("Up to 6 choices per question", "เพิ่มได้สูงสุด 6 ตัวเลือกต่อข้อ"),
   markCorrect: t("Mark as correct", "ตั้งเป็นคำตอบที่ถูก"),
   correct: t("Correct", "ถูก"),
   removeOption: t("Remove option", "ลบตัวเลือก"),
