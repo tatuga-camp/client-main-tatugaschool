@@ -35,10 +35,27 @@ export function savesGrades(s: LiveSettings): boolean {
   return s.access === "SUBJECT" && !repeats(s);
 }
 
-/** Switch the game style; Play forces the speed bonus, Classic resets the end. */
-export function withStyle(s: LiveSettings, style: LiveStyle): LiveSettings {
+/**
+ * Switch the game style; Play forces the speed bonus, Classic resets the end.
+ * `classicSpeedBonus` is the teacher's own Classic choice of the speed bonus,
+ * which Play overrides (switch forced on and locked): leaving Play for
+ * Classic puts that choice back.
+ */
+export function withStyle(
+  s: LiveSettings,
+  style: LiveStyle,
+  classicSpeedBonus: boolean = s.speedBonus,
+): LiveSettings {
   if (style === "CLASSIC") {
-    return { ...s, style, end: "ONCE", endMinutes: null, endPoints: null };
+    const speedBonus = s.style === "PLAY" ? classicSpeedBonus : s.speedBonus;
+    return {
+      ...s,
+      style,
+      speedBonus,
+      end: "ONCE",
+      endMinutes: null,
+      endPoints: null,
+    };
   }
   const end: LiveEnd = s.end ?? "ONCE";
   return withEnd({ ...s, style, speedBonus: true, end }, end);

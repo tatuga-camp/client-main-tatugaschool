@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { LuArrowLeftRight, LuHand, LuSmile } from "react-icons/lu";
 import { ITEM_STYLE } from "./itemStyle";
 
 test("item colours match the spec", () => {
@@ -18,4 +19,10 @@ test("item colours match the spec", () => {
   for (const k of ["meme", "swap", "steal"] as const) {
     assert.equal(typeof ITEM_STYLE[k].Icon, "function");
   }
+});
+
+test("item icons are the same Lucide glyphs the phone app uses", () => {
+  assert.equal(ITEM_STYLE.meme.Icon, LuSmile);
+  assert.equal(ITEM_STYLE.swap.Icon, LuArrowLeftRight);
+  assert.equal(ITEM_STYLE.steal.Icon, LuHand);
 });

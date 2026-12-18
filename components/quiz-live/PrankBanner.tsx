@@ -16,6 +16,16 @@ type Props = {
   onShow?: (event: LiveItemEvent) => void;
 };
 
+/** The banner's grey line: the victim's score before → after, or what a
+ *  meme does, or that a steal found nothing (never "0 → 0 points"). */
+export function prankDetail(lang: Language, event: LiveItemEvent): string {
+  if (event.kind === "meme") return t.prankMemeNext(lang);
+  if (event.kind === "steal" && event.amount <= 0) {
+    return t.prankNothingToSteal(lang);
+  }
+  return t.prankScore(lang, event.to.before, event.to.after);
+}
+
 /**
  * One banner per item use, over the reveal, the board and the intro. Banners
  * queue; the ones still waiting are dropped when a question opens.
@@ -97,11 +107,7 @@ export default function PrankBanner({ lang, items, phase, onShow }: Props) {
                 <span className="break-words">{current.to.name}</span>
               </p>
               <p className="mt-0.5 text-sm font-semibold tabular-nums text-icon-color/70">
-                {current.kind === "meme" ? (
-                  t.prankMemeNext(lang)
-                ) : (
-                  t.prankScore(lang, current.to.before, current.to.after)
-                )}
+                {prankDetail(lang, current)}
               </p>
             </div>
             <LiveAvatar

@@ -150,6 +150,19 @@ test("withStyle CLASSIC resets the end and clears targets", () => {
   assert.equal(s.endPoints, null);
 });
 
+test("withStyle CLASSIC after PLAY restores the teacher's Classic speed bonus", () => {
+  const classicOff = { ...base, speedBonus: false };
+  const play = withStyle(classicOff, "PLAY", classicOff.speedBonus);
+  assert.equal(play.speedBonus, true);
+  const back = withStyle(play, "CLASSIC", false);
+  assert.equal(back.style, "CLASSIC");
+  assert.equal(back.speedBonus, false);
+  // A teacher who left it on gets it on.
+  assert.equal(withStyle(withStyle(base, "PLAY", true), "CLASSIC", true).speedBonus, true);
+  // Choosing Classic again while in Classic keeps the switch as it is.
+  assert.equal(withStyle(classicOff, "CLASSIC", true).speedBonus, false);
+});
+
 test("withStyle PLAY keeps a chosen end", () => {
   const s = withStyle({ ...base, style: "PLAY", end: "POINTS", endPoints: 10000 }, "PLAY");
   assert.equal(s.end, "POINTS");

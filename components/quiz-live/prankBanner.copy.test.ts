@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { quizLiveLanguage as t } from "../../data/languages";
 import { afterId, bannerMs, dropsOn, nextBanner } from "./prankQueue";
 import type { LiveItemEvent } from "../../interfaces/LiveQuiz";
+import { prankDetail } from "./PrankBanner";
 
 test("banner wording: every kind, both languages, spec phrases", () => {
   assert.equal(t.prankDid("en", "steal", 200), "stole 200 points from");
@@ -14,6 +15,27 @@ test("banner wording: every kind, both languages, spec phrases", () => {
   }
   assert.match(t.prankScore("en", 1200, 1000), /1,200 \u2192 1,000/);
   assert.ok(t.prankMemeNext("th").length > 0);
+});
+
+test("banner wording: a steal from a player with 0 points says it found nothing", () => {
+  const p = (before: number, after: number) => ({ playerId: "p", name: "N", photo: "", before, after });
+  const nothing: LiveItemEvent = {
+    id: "z", kind: "steal", by: p(100, 100), to: p(0, 0), amount: 0, questionIndex: 0, at: 0,
+  };
+  for (const l of ["en", "th"] as const) {
+    const did = t.prankDid(l, "steal", 0);
+    const detail = prankDetail(l, nothing);
+    assert.ok(!/\b0\b/.test(did), did);
+    assert.ok(!/\b0\b/.test(detail), detail);
+    assert.notEqual(did, t.prankDid(l, "steal", 200));
+  }
+  assert.equal(t.prankDid("en", "steal", 0), "tried to steal from");
+  assert.equal(prankDetail("en", nothing), "but they had no points to take");
+  // A real steal and a swap still show the victim's score; a meme its note.
+  const steal = { ...nothing, amount: 200, to: p(1629, 1429) };
+  assert.equal(prankDetail("en", steal), "1,629 \u2192 1,429 points");
+  assert.equal(prankDetail("en", { ...nothing, kind: "swap", to: p(0, 2113) }), "0 \u2192 2,113 points");
+  assert.equal(prankDetail("en", { ...nothing, kind: "meme" }), t.prankMemeNext("en"));
 });
 
 const ev = (id: string): LiveItemEvent => {

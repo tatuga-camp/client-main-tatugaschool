@@ -158,6 +158,11 @@ export default function LiveSetupSheet({
   const [settings, setSettings] = useState<LiveSettings>(
     DEFAULT_LIVE_SETTINGS,
   );
+  // The teacher's own Classic speed-bonus choice: Play forces the switch on,
+  // and going back to Classic restores this.
+  const [classicSpeedBonus, setClassicSpeedBonus] = useState(
+    DEFAULT_LIVE_SETTINGS.speedBonus,
+  );
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<LiveSettings>) =>
     setSettings((s) => ({ ...s, ...patch }));
@@ -326,7 +331,10 @@ export default function LiveSetupSheet({
             }
             on={settings.speedBonus}
             disabled={play}
-            onChange={(speedBonus) => set({ speedBonus })}
+            onChange={(speedBonus) => {
+              set({ speedBonus });
+              setClassicSpeedBonus(speedBonus);
+            }}
           />
           <Switch
             label={t.sound(lang)}
@@ -361,7 +369,9 @@ export default function LiveSetupSheet({
                 { value: "CLASSIC", label: t.styleClassic(lang) },
                 { value: "PLAY", label: t.stylePlay(lang) },
               ]}
-              onChange={(style) => setSettings((s) => withStyle(s, style))}
+              onChange={(style) =>
+                setSettings((s) => withStyle(s, style, classicSpeedBonus))
+              }
             />
             <p className="mt-2 text-xs text-icon-color/60">
               {play ? t.stylePlayHint(lang) : t.styleClassicHint(lang)}

@@ -299,8 +299,12 @@ export const quizLiveLanguage = {
     ),
 
   // Prank banner
+  // A steal from a player with no points moves nothing: it says so instead
+  // of "stole 0 points from" (same meaning as the phone's note).
   prankDid: (l: Language, kind: "meme" | "swap" | "steal", amount: number) =>
-    kind === "steal"
+    kind === "steal" && amount <= 0
+      ? pick(l, "tried to steal from", "พยายามขโมยคะแนนจาก")
+      : kind === "steal"
       ? pick(
           l,
           `stole ${amount.toLocaleString("en-US")} points from`,
@@ -315,6 +319,8 @@ export const quizLiveLanguage = {
       `${before.toLocaleString("en-US")} \u2192 ${after.toLocaleString("en-US")} points`,
       `${before.toLocaleString("en-US")} \u2192 ${after.toLocaleString("en-US")} คะแนน`,
     ),
+  prankNothingToSteal: (l: Language) =>
+    pick(l, "but they had no points to take", "แต่เขาไม่มีคะแนนให้ขโมย"),
   prankMemeNext: (l: Language) =>
     pick(l, "Their next question has silly answers", "คำถามข้อถัดไปของเขามีคำตอบตลก ๆ"),
 };
