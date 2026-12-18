@@ -11,13 +11,20 @@ import {
 } from "../../services/live-quiz";
 import LoadingSpinner from "../common/LoadingSpinner";
 import {
+  ClassicChoices,
   createLiveError,
   CreateLiveError,
   DEFAULT_LIVE_SETTINGS,
   hiddenByLive,
+  LIVE_END_MINUTES,
+  LIVE_END_POINTS,
   LIVE_SECONDS,
   playLiveBlock,
   PlayLiveBlock,
+  selfStudyNotePercent,
+  setupNote,
+  withEnd,
+  withStyle,
 } from "./liveSetup";
 import type { Language } from "../../interfaces";
 import { gameStillOpen } from "./endGame";
@@ -66,11 +73,13 @@ function Switch({
   hint,
   on,
   onChange,
+  disabled,
 }: {
   label: string;
   hint?: string;
   on: boolean;
   onChange: (next: boolean) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-gray-100 py-3 first:border-t-0">
@@ -83,8 +92,9 @@ function Switch({
         role="switch"
         aria-checked={on}
         aria-label={label}
+        disabled={disabled}
         onClick={() => onChange(!on)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+        className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-60 ${
           on ? "bg-success-color" : "bg-gray-300"
         }`}
       >
@@ -149,10 +159,22 @@ export default function LiveSetupSheet({
   const [settings, setSettings] = useState<LiveSettings>(
     DEFAULT_LIVE_SETTINGS,
   );
+  // The teacher's own Classic choices: Play forces both switches on, and
+  // going back to Classic restores these.
+  const [classicChoices, setClassicChoices] = useState<ClassicChoices>({
+    speedBonus: DEFAULT_LIVE_SETTINGS.speedBonus,
+    questionOnPhones: DEFAULT_LIVE_SETTINGS.questionOnPhones,
+  });
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<LiveSettings>) =>
     setSettings((s) => ({ ...s, ...patch }));
 
+  const play = settings.style === "PLAY";
+  const note = setupNote(settings);
+  const selfStudyPercent = selfStudyNotePercent(
+    settings,
+    assignment.quizSettings,
+  );
   const block = playLiveBlock({
     questionCount,
     published: assignment.status === "Published",
@@ -300,15 +322,27 @@ export default function LiveSetupSheet({
 
           <Switch
             label={t.questionOnPhones(lang)}
-            hint={t.questionOnPhonesHint(lang)}
+            hint={
+              play ? t.playPhonesHint(lang) : t.questionOnPhonesHint(lang)
+            }
             on={settings.questionOnPhones}
-            onChange={(questionOnPhones) => set({ questionOnPhones })}
+            disabled={play}
+            onChange={(questionOnPhones) => {
+              set({ questionOnPhones });
+              setClassicChoices((c) => ({ ...c, questionOnPhones }));
+            }}
           />
           <Switch
             label={t.speedBonus(lang)}
-            hint={t.speedBonusHint(lang)}
+            hint={
+              play ? t.playSpeedBonusHint(lang) : t.speedBonusHint(lang)
+            }
             on={settings.speedBonus}
-            onChange={(speedBonus) => set({ speedBonus })}
+            disabled={play}
+            onChange={(speedBonus) => {
+              set({ speedBonus });
+              setClassicChoices((c) => ({ ...c, speedBonus }));
+            }}
           />
           <Switch
             label={t.sound(lang)}
@@ -338,28 +372,72 @@ export default function LiveSetupSheet({
             </p>
             <Segmented
               label={t.gameStyle(lang)}
-              value="CLASSIC"
+              value={settings.style}
               options={[
                 { value: "CLASSIC", label: t.styleClassic(lang) },
-                {
-                  value: "PLAY",
-                  label: `${t.stylePlay(lang)} (${t.comingSoon(lang)})`,
-                  disabled: true,
-                },
+                { value: "PLAY", label: t.stylePlay(lang) },
               ]}
-              onChange={() => undefined}
+              onChange={(style) =>
+                setSettings((s) => withStyle(s, style, classicChoices))
+              }
             />
             <p className="mt-2 text-xs text-icon-color/60">
-              {t.styleClassicHint(lang)}
+              {play ? t.stylePlayHint(lang) : t.styleClassicHint(lang)}
             </p>
-          </div>
-
-          {settings.access === "SUBJECT" &&
-            typeof assignment.quizSettings?.passPercent === "number" && (
-              <p className="mb-2 rounded-xl border border-primary-color/20 bg-primary-color/5 px-3 py-2 text-xs leading-snug text-icon-color">
-                {t.selfStudyNote(lang, assignment.quizSettings.passPercent)}
+            {play && (
+              <div className="mt-3">
+                <p className="mb-2 text-sm font-semibold text-icon-color">
+                  {t.howItEnds(lang)}
+                </p>
+                <Segmented
+                  label={t.howItEnds(lang)}
+                  value={settings.end ?? "TIME"}
+                  options={[
+                    { value: "TIME", label: t.endTime(lang) },
+                    { value: "POINTS", label: t.endPoints(lang) },
+                  ]}
+                  onChange={(end) => setSettings((s) => withEnd(s, end))}
+                />
+                {settings.end === "TIME" && (
+                  <div className="mt-2">
+                    <Segmented
+                      label={t.endTime(lang)}
+                      value={settings.endMinutes ?? 10}
+                      options={LIVE_END_MINUTES.map((m) => ({
+                        value: m,
+                        label: t.minutes(lang, m),
+                      }))}
+                      onChange={(endMinutes) => set({ endMinutes })}
+                    />
+                  </div>
+                )}
+                {settings.end === "POINTS" && (
+                  <div className="mt-2">
+                    <Segmented
+                      label={t.endPoints(lang)}
+                      value={settings.endPoints ?? 5000}
+                      options={LIVE_END_POINTS.map((p) => ({
+                        value: p,
+                        label: t.pointsChoice(lang, p),
+                      }))}
+                      onChange={(endPoints) => set({ endPoints })}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+            {note && (
+              <p className="mt-2 rounded-xl border border-warning-color/60 bg-warning-color/20 px-3 py-2 text-xs leading-snug text-icon-color">
+                {t.notSavedNote(lang)}
               </p>
             )}
+          </div>
+
+          {selfStudyPercent !== null && (
+            <p className="mb-2 rounded-xl border border-primary-color/20 bg-primary-color/5 px-3 py-2 text-xs leading-snug text-icon-color">
+              {t.selfStudyNote(lang, selfStudyPercent)}
+            </p>
+          )}
           {hidden && (
             <p className="rounded-xl bg-gray-100 px-3 py-2 text-xs leading-snug text-icon-color/80">
               {t.hiddenByLive(lang)}

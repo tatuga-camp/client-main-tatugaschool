@@ -10,12 +10,17 @@ import HostBoard from "../../../../../components/quiz-live/HostBoard";
 import HostFinal from "../../../../../components/quiz-live/HostFinal";
 import HostIntro from "../../../../../components/quiz-live/HostIntro";
 import HostLobby from "../../../../../components/quiz-live/HostLobby";
+import HostPlay from "../../../../../components/quiz-live/HostPlay";
 import HostQuestion from "../../../../../components/quiz-live/HostQuestion";
 import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
 import { canSaveAtFinal, failedSaveOnLoad } from "../../../../../components/quiz-live/endGame";
+import { isPlay, savesGrades } from "../../../../../components/quiz-live/liveSetup";
 import { afterAck, canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
+import PrankBanner from "../../../../../components/quiz-live/PrankBanner";
+import { showsBanners } from "../../../../../components/quiz-live/prankQueue";
+import { countdown, shouldSendTimeUp } from "../../../../../components/quiz-live/playBoard";
 import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
 import {
   type LastLiveGame,
@@ -115,17 +120,38 @@ export default function LiveQuizHostPage({
   }, [assignmentId]);
 
   const host = useLiveQuizHost(game?.hostTicket ?? null);
-  const { state, status, players, reveal, final, offset, act, kick, setSound } = host;
+  const {
+    state,
+    status,
+    players,
+    reveal,
+    final,
+    items,
+    banners,
+    scores,
+    offset,
+    act,
+    kick,
+    setSound,
+    timeUp: sendTimeUp,
+  } = host;
 
   // Remember this game for the reload fallback above.
   const gameId = game?.gameId;
   const stateTitle = state?.title;
   const stateAccess = state?.settings.access;
+  const statePlay = state ? isPlay(state.settings) : false;
+  const stateSaves = state ? savesGrades(state.settings) : false;
   useEffect(() => {
     if (gameId && stateTitle !== undefined && stateAccess) {
-      writeLastGame(assignmentId, { gameId, title: stateTitle, access: stateAccess });
+      writeLastGame(assignmentId, {
+        gameId,
+        title: stateTitle,
+        access: stateAccess,
+        ...(statePlay ? { play: true } : {}),
+      });
     }
-  }, [assignmentId, gameId, stateTitle, stateAccess]);
+  }, [assignmentId, gameId, stateTitle, stateAccess, statePlay]);
 
   // Sound: the server's setting, shown at once when the teacher flips it.
   const [soundOn, setSoundOn] = useState(true);
@@ -214,15 +240,16 @@ export default function LiveQuizHostPage({
     if (stepPhase && canSkip(stepPhase)) send("skip");
   }, [send, stepPhase]);
 
-  // ---- Clock for the open question ----
+  // ---- Clock for the open question, and for a Play game's countdown ----
   const [now, setNow] = useState(() => Date.now());
   const isOpen = state?.phase === "open";
+  const isPlaying = state?.phase === "play";
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen && !isPlaying) return;
     setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 100);
+    const id = window.setInterval(() => setNow(Date.now()), isOpen ? 100 : 250);
     return () => window.clearInterval(id);
-  }, [isOpen]);
+  }, [isOpen, isPlaying]);
   // Read the clock at render time: `now` only drives the re-render, and is
   // stale for the first render of a new question.
   const clientNow = Math.max(now, Date.now());
@@ -233,6 +260,23 @@ export default function LiveQuizHostPage({
     state?.openedAt != null && state.deadlineAt != null
       ? state.deadlineAt - state.openedAt
       : 0;
+
+  // ---- Play, TIME: the game ends without a server timer. When this
+  // screen's countdown reaches 0 it sends play:time, and again every 2 s
+  // until the phase moves (design 4.4). ----
+  const playClock = state && isPlaying ? countdown(state.endsAt, clientNow, offset) : null;
+  const playMsLeft = playClock?.msLeft ?? null;
+  const timeUpSentAt = useRef<number | null>(null);
+  useEffect(() => {
+    timeUpSentAt.current = null;
+  }, [phaseKey]);
+  useEffect(() => {
+    if (!isPlaying || !connected || playMsLeft === null) return;
+    const at = Date.now();
+    if (!shouldSendTimeUp(playMsLeft, timeUpSentAt.current, at)) return;
+    timeUpSentAt.current = at;
+    sendTimeUp();
+  }, [isPlaying, connected, playMsLeft, now, sendTimeUp]);
 
   // ---- Automatic Next: intro after 3 s, closed after 1.2 s ----
   const phase = state?.phase;
@@ -308,6 +352,10 @@ export default function LiveQuizHostPage({
       case "reveal":
         sfx.play("right");
         break;
+      case "play":
+        // After the scene's whoosh, which stops the music.
+        later(() => sfx.startMusic(), 600);
+        break;
       case "final":
         sfx.play("fanfare");
         break;
@@ -330,10 +378,10 @@ export default function LiveQuizHostPage({
   }, [phaseKey, phase, paused, sfx]);
 
   // Pause stops the music; resuming an open question, or turning sound back
-  // on during one, brings it back.
+  // on during one (or during a Play game), brings it back.
   useEffect(() => {
     if (paused) sfx.stopMusic();
-    else if (isOpen && soundOn && !sfx.isMusicPlaying()) sfx.startMusic();
+    else if ((isOpen || isPlaying) && soundOn && !sfx.isMusicPlaying()) sfx.startMusic();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paused, soundOn]);
 
@@ -418,11 +466,11 @@ export default function LiveQuizHostPage({
     if (failedSaveOnLoad(state)) setSaveAsked(true);
   }, [state]);
   useEffect(() => {
-    if (!saveAsked || !final || final.gradesSaved || stateAccess !== "SUBJECT") return;
+    if (!saveAsked || !final || final.gradesSaved || !stateSaves) return;
     if (final === finalAtAsk.current) return;
     finalAtAsk.current = final;
     Swal.fire({ icon: "error", title: t.gradesNotSavedRetry(lang) });
-  }, [final, saveAsked, stateAccess, lang]);
+  }, [final, saveAsked, stateSaves, lang]);
 
   const endGame = async () => {
     if (!state) return;
@@ -493,6 +541,7 @@ export default function LiveQuizHostPage({
             title={stored.title}
             final={stored.final}
             access={stored.access}
+            play={stored.play}
             subjectId={subjectId}
             assignmentId={assignmentId}
           />
@@ -612,6 +661,19 @@ export default function LiveQuizHostPage({
         />
       );
       break;
+    case "play":
+      scene = (
+        <HostPlay
+          lang={lang}
+          end={state.settings.end}
+          endPoints={state.settings.endPoints}
+          clockLabel={playClock?.label ?? null}
+          clockUrgent={playClock !== null && playClock.msLeft <= 60_000}
+          scores={scores}
+          items={items}
+        />
+      );
+      break;
     case "final":
     case "ended":
       scene = final ? (
@@ -620,6 +682,7 @@ export default function LiveQuizHostPage({
           title={state.title}
           final={final}
           access={state.settings.access}
+          play={statePlay}
           subjectId={subjectId}
           assignmentId={assignmentId}
           onSave={
@@ -661,6 +724,16 @@ export default function LiveQuizHostPage({
         onEnd={() => void endGame()}
         players={players}
         onKick={askKick}
+        overlay={
+          // Items exist only in a Play game at play: no banner over Classic scenes.
+          showsBanners(state.phase) ? (
+            <PrankBanner
+              lang={lang}
+              items={banners}
+              onShow={() => sfx.play("prank")}
+            />
+          ) : undefined
+        }
       >
         {scene}
       </HostStage>

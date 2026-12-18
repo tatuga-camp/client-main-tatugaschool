@@ -471,3 +471,22 @@ test("HostFinal offers Save only for an unsaved class game when the page passes 
   assert.ok(!mk("SUBJECT", true, noop).includes(t.saveScores("en")));
   assert.ok(!mk("PUBLIC", false, noop).includes(t.saveScores("en")));
 });
+
+test("HostFinal of a Play game says its scores are not in the Grade table and offers no save", async () => {
+  const { default: HostFinal } = await import("./HostFinal");
+  const html = renderToStaticMarkup(
+    <HostFinal
+      lang="en"
+      title="Quiz"
+      final={{ standings: [], playedAll: false, gradesSaved: false }}
+      access="SUBJECT"
+      play
+      subjectId="sub1"
+      assignmentId="as1"
+      onSave={noop}
+    />,
+  );
+  assert.ok(html.includes(t.gradesNotInTable("en")));
+  assert.ok(!html.includes(t.saveScores("en")));
+  assert.ok(!html.includes("menu=Grade"));
+});

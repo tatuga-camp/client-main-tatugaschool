@@ -16,7 +16,8 @@ export type LiveSound =
   | "right"
   | "wrong"
   | "swish"
-  | "fanfare";
+  | "fanfare"
+  | "prank";
 
 /** tickFast for the last 3 seconds, tick above, null at 0. */
 export function ticksFor(remainingSec: number): "tick" | "tickFast" | null {
@@ -237,6 +238,11 @@ export function createLiveSfx() {
         [523, 523, 784, 1047].forEach((f, i) =>
           tone(c, f, i === 3 ? 0.6 : 0.14, "triangle", 0.4, [0, 0.14, 0.28, 0.42][i]),
         );
+        break;
+      case "prank":
+        // A short comic slide down and a bounce back up; the music keeps going.
+        tone(c, 740, 0.16, "square", 0.22, 0, 300);
+        tone(c, 330, 0.18, "triangle", 0.3, 0.16, 520);
         break;
     }
   };

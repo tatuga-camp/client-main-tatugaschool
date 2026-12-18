@@ -432,3 +432,127 @@ test("an action while disconnected, or one whose ack times out, answers 'gone'",
   assert.deepEqual(await h.result.current.act("pause"), { ok: false, reason: "gone" });
   h.unmount();
 });
+
+function itemEvent(id: string) {
+  const party = { playerId: "p", name: "N", photo: "", before: 0, after: 0 };
+  return { id, kind: "steal", by: party, to: party, amount: 200, at: 1 };
+}
+
+test("item events are kept newest last, without duplicates, at most 20", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  assert.deepEqual(h.result.current.items, []);
+  s.fire("item", itemEvent("a"));
+  s.fire("item", itemEvent("b"));
+  s.fire("item", itemEvent("a"));
+  assert.deepEqual(h.result.current.items.map((e) => e.id), ["a", "b"]);
+  for (let i = 0; i < 25; i++) s.fire("item", itemEvent(`x${i}`));
+  const ids = h.result.current.items.map((e) => e.id);
+  assert.equal(ids.length, 20);
+  assert.equal(ids[19], "x24");
+  assert.equal(ids[0], "x5");
+  h.unmount();
+});
+
+function itemAt(id: string, at: number) {
+  return { ...itemEvent(id), at };
+}
+
+test("a reload's items message fills the list in order but no banner; live items do both", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  s.fire("item", itemAt("live", 50));
+  s.fire("items", { events: [itemAt("old1", 10), itemAt("old2", 20), itemAt("live", 50)] });
+  assert.deepEqual(h.result.current.items.map((e) => e.id), ["old1", "old2", "live"]);
+  assert.deepEqual(h.result.current.banners.map((e) => e.id), ["live"]);
+  // A reconnect sends them again: nothing doubles.
+  s.fire("items", { events: [itemAt("old1", 10), itemAt("old2", 20)] });
+  assert.equal(h.result.current.items.length, 3);
+  s.fire("item", itemAt("new", 60));
+  assert.deepEqual(h.result.current.items.map((e) => e.id), ["old1", "old2", "live", "new"]);
+  assert.deepEqual(h.result.current.banners.map((e) => e.id), ["live", "new"]);
+  // A malformed message changes nothing.
+  s.fire("items", { events: null });
+  s.fire("items", null);
+  assert.equal(h.result.current.items.length, 4);
+  h.unmount();
+});
+
+test("items start again with a new ticket", () => {
+  let ticket = "T1";
+  const h = renderHook(() => useLiveQuizHost(ticket));
+  sockets[0].serverConnect();
+  sockets[0].fire("item", itemEvent("a"));
+  ticket = "T2";
+  rerender?.();
+  assert.deepEqual(h.result.current.items, []);
+  assert.deepEqual(h.result.current.banners, []);
+  h.unmount();
+});
+
+function scoresAt(serverNow: number, names: string[], playerCount = names.length) {
+  return {
+    top: names.map((n, i) => ({
+      playerId: n, name: n, photo: "", gameScore: 1000 - i, place: i + 1, placeChange: 0,
+    })),
+    playerCount,
+    serverNow,
+  };
+}
+
+test("scores: null until the server sends the live score list, then the latest", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  assert.equal(h.result.current.scores, null);
+  s.fire("scores", scoresAt(1000, ["a", "b"]));
+  assert.deepEqual(h.result.current.scores?.top.map((r) => r.playerId), ["a", "b"]);
+  s.fire("scores", scoresAt(2000, ["b", "a"], 40));
+  assert.deepEqual(h.result.current.scores?.top.map((r) => r.playerId), ["b", "a"]);
+  assert.equal(h.result.current.scores?.playerCount, 40);
+  h.unmount();
+});
+
+test("scores: an older list arriving after a newer one is dropped", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  s.fire("scores", scoresAt(2000, ["b", "a"]));
+  s.fire("scores", scoresAt(1000, ["a", "b"]));
+  assert.deepEqual(h.result.current.scores?.top.map((r) => r.playerId), ["b", "a"]);
+  h.unmount();
+});
+
+test("scores start again with a new ticket", () => {
+  let ticket = "T1";
+  const h = renderHook(() => useLiveQuizHost(ticket));
+  sockets[0].serverConnect();
+  sockets[0].fire("scores", scoresAt(1000, ["a"]));
+  ticket = "T2";
+  rerender?.();
+  assert.equal(h.result.current.scores, null);
+  sockets[1].serverConnect();
+  sockets[1].fire("scores", scoresAt(500, ["z"]));
+  assert.deepEqual(h.result.current.scores?.top.map((r) => r.playerId), ["z"]);
+  h.unmount();
+});
+
+test("timeUp sends play:time with an empty payload, and nothing while disconnected", async () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  h.result.current.timeUp();
+  assert.equal(s.emitted.length, 0);
+  s.serverConnect();
+  h.result.current.timeUp();
+  assert.deepEqual(
+    s.emitted.map((e) => [e.event, e.payload]),
+    [["play:time", {}]],
+  );
+  // A failed ack is swallowed (the page sends again 2 s later).
+  s.ackWith = new Error("operation has timed out");
+  assert.doesNotThrow(() => h.result.current.timeUp());
+  await Promise.resolve();
+  h.unmount();
+});

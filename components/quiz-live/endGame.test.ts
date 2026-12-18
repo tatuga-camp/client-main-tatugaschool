@@ -132,3 +132,34 @@ test("gameStillOpen: a game on its final screen or ended is not still open", () 
     assert.equal(gameStillOpen(stateOf(phase)), true, phase);
   }
 });
+
+function playOf(phase: LiveState["phase"], end: "TIME" | "POINTS", questionIndex = 3): LiveState {
+  const s = stateOf(phase, "SUBJECT", questionIndex);
+  return {
+    ...s,
+    settings: { ...s.settings, style: "PLAY", end, endMinutes: 10, endPoints: 5000 },
+  };
+}
+
+test("a Play class game is never asked about saving", () => {
+  for (const end of ["TIME", "POINTS"] as const) {
+    assert.equal(endPrompt(playOf("play", end), 0), "confirm-only");
+    assert.equal(endPrompt(playOf("final", end), 4, finalOf(false, false)), "none");
+  }
+});
+
+test("a Play class game never offers Save at final, ended or on reload", () => {
+  for (const end of ["TIME", "POINTS"] as const) {
+    assert.equal(canSaveAtFinal(playOf("final", end), finalOf(false, false)), false);
+    assert.equal(canSaveAtFinal(playOf("ended", end), finalOf(false, false), true), false);
+    assert.equal(failedSaveOnLoad(playOf("ended", end)), false);
+  }
+});
+
+test("a Play game at play asks only to confirm, for class and public games", () => {
+  const s = playOf("play", "TIME", -1);
+  assert.equal(endPrompt(s, 0), "confirm-only");
+  const pub = { ...s, settings: { ...s.settings, access: "PUBLIC" as const } };
+  assert.equal(endPrompt(pub, 0), "confirm-only");
+  assert.equal(gameStillOpen(s), true);
+});

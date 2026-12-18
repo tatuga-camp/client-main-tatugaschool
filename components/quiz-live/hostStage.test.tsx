@@ -77,3 +77,28 @@ test("HostStage shows Resume instead of Pause while paused", () => {
   assert.ok(has(html, t.resume("en")));
   assert.ok(!has(html, t.pause("en")));
 });
+
+test("HostStage shows no target pill on a Classic scene, even with stale end settings", () => {
+  const s = state("open");
+  const html = render({ ...s, settings: { ...s.settings, end: "POINTS", endPoints: 5000 } as LiveState["settings"] });
+  assert.ok(!html.includes(t.firstTo("en", 5000)));
+  assert.ok(!html.includes("left"));
+});
+
+test("HostStage in play: title, players, sound, End game and fullscreen; no Skip, Pause or Next", () => {
+  const s = state("play");
+  const html = render({
+    ...s,
+    questionIndex: -1,
+    settings: { ...s.settings, style: "PLAY", end: "TIME", endMinutes: 10, endPoints: null },
+  });
+  assert.ok(!has(html, t.skip("en")));
+  assert.ok(!has(html, t.pause("en")));
+  assert.ok(!has(html, t.resume("en")));
+  assert.ok(!html.includes(`>${t.next("en")}<`));
+  assert.ok(has(html, t.endGame("en")));
+  assert.ok(has(html, t.soundOn("en")));
+  assert.ok(has(html, t.fullscreen("en")));
+  assert.ok(html.includes(">Quiz<"), "the title, not a question number");
+  assert.ok(html.includes(t.playersCount("en", 2)));
+});

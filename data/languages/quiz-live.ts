@@ -75,6 +75,36 @@ export const quizLiveLanguage = {
       "Classic: every question once. Scores of a class game can go to the Grade table.",
       "คลาสสิก: ทุกข้อเล่นหนึ่งครั้ง คะแนนของเกมในห้องส่งไปตารางคะแนนได้",
     ),
+  stylePlayHint: (l: Language) =>
+    pick(
+      l,
+      "Play: every student answers at their own speed, earns items for right answers and uses them on classmates. You only watch the scores.",
+      "Play: นักเรียนแต่ละคนตอบตามจังหวะของตัวเอง ได้ไอเท็มเมื่อตอบถูกและใช้แกล้งเพื่อนได้ ครูดูคะแนนได้อย่างเดียว",
+    ),
+  howItEnds: (l: Language) => pick(l, "Ends by", "เกมจบเมื่อ"),
+  endTime: (l: Language) => pick(l, "Time", "เวลา"),
+  endPoints: (l: Language) => pick(l, "Points", "คะแนน"),
+  minutes: (l: Language, n: number) => pick(l, `${n} min`, `${n} นาที`),
+  pointsChoice: (l: Language, n: number) =>
+    pick(l, `${n.toLocaleString("en-US")} points`, `${n.toLocaleString("en-US")} คะแนน`),
+  playSpeedBonusHint: (l: Language) =>
+    pick(
+      l,
+      "Always on in Play: points run on the 1,000-point scale.",
+      "เปิดเสมอในโหมด Play: คะแนนใช้สเกล 1,000 คะแนน",
+    ),
+  playPhonesHint: (l: Language) =>
+    pick(
+      l,
+      "Always on in Play: the question is only on the phones.",
+      "เปิดเสมอในโหมด Play: คำถามอยู่บนมือถือเท่านั้น",
+    ),
+  notSavedNote: (l: Language) =>
+    pick(
+      l,
+      "Students answer at their own speed on their phones. Scores of this game are not saved to the Grade table.",
+      "นักเรียนตอบตามจังหวะของตัวเองบนมือถือ คะแนนของเกมนี้จะไม่ถูกส่งไปตารางคะแนน",
+    ),
   selfStudyNote: (l: Language, percent: number) =>
     pick(
       l,
@@ -110,6 +140,20 @@ export const quizLiveLanguage = {
   endGame: (l: Language) => pick(l, "End game", "จบเกม"),
   questionOf: (l: Language, n: number, total: number) =>
     pick(l, `Question ${n} of ${total}`, `ข้อ ${n} จาก ${total}`),
+  firstTo: (l: Language, points: number) =>
+    pick(
+      l,
+      `First to ${points.toLocaleString("en-US")}`,
+      `ถึง ${points.toLocaleString("en-US")} คะแนนก่อนชนะ`,
+    ),
+  timeLeft: (l: Language, clock: string) =>
+    pick(l, `${clock} left`, `เหลือ ${clock}`),
+  gradesNotInTable: (l: Language) =>
+    pick(
+      l,
+      "The scores of this game are not in the Grade table.",
+      "คะแนนของเกมนี้ไม่อยู่ในตารางคะแนน",
+    ),
   answeredCount: (l: Language, n: number, total: number) =>
     pick(l, `${n} of ${total} answered`, `ตอบแล้ว ${n} จาก ${total}`),
   paused: (l: Language) => pick(l, "Paused", "หยุดชั่วคราว"),
@@ -250,4 +294,41 @@ export const quizLiveLanguage = {
       `Remove ${name} from the game? They cannot join again and get no grade from this game.`,
       `นำ ${name} ออกจากเกมใช่ไหม ผู้เล่นจะเข้าร่วมอีกไม่ได้และไม่ได้คะแนนจากเกมนี้`,
     ),
+
+  // Prank banner
+  // A steal from a player with no points moves nothing: it says so instead
+  // of "stole 0 points from" (same meaning as the phone's note).
+  prankDid: (l: Language, kind: "meme" | "swap" | "steal", amount: number) =>
+    kind === "steal" && amount <= 0
+      ? pick(l, "tried to steal from", "พยายามขโมยคะแนนจาก")
+      : kind === "steal"
+      ? pick(
+          l,
+          `stole ${amount.toLocaleString("en-US")} points from`,
+          `ขโมย ${amount.toLocaleString("en-US")} คะแนนจาก`,
+        )
+      : kind === "swap"
+        ? pick(l, "swapped points with", "สลับคะแนนกับ")
+        : pick(l, "sent meme answers to", "ส่งคำตอบมีมไปให้"),
+  prankScore: (l: Language, before: number, after: number) =>
+    pick(
+      l,
+      `${before.toLocaleString("en-US")} \u2192 ${after.toLocaleString("en-US")} points`,
+      `${before.toLocaleString("en-US")} \u2192 ${after.toLocaleString("en-US")} คะแนน`,
+    ),
+  prankNothingToSteal: (l: Language) =>
+    pick(l, "but they had no points to take", "แต่เขาไม่มีคะแนนให้ขโมย"),
+  prankMemeNext: (l: Language) =>
+    pick(l, "Their next question has silly answers", "คำถามข้อถัดไปของเขามีคำตอบตลก ๆ"),
+
+  // Play host scene (live score list and latest pranks)
+  playScoresTitle: (l: Language) => pick(l, "Live scores", "คะแนนสด"),
+  playOnPhones: (l: Language) =>
+    pick(l, "Students answer at their own speed on their phones", "นักเรียนตอบตามจังหวะของตัวเองบนมือถือ"),
+  playScoresWaiting: (l: Language) =>
+    pick(l, "Scores appear as students answer", "คะแนนจะขึ้นเมื่อนักเรียนเริ่มตอบ"),
+  playMore: (l: Language, n: number) =>
+    pick(l, `+ ${n.toLocaleString("en-US")} more`, `และอีก ${n.toLocaleString("en-US")} คน`),
+  latestPranks: (l: Language) => pick(l, "Latest pranks", "การแกล้งล่าสุด"),
+  noPranksYet: (l: Language) => pick(l, "No pranks yet", "ยังไม่มีใครแกล้งกัน"),
 };

@@ -1,9 +1,16 @@
-export type LivePhase = 'lobby' | 'intro' | 'watch' | 'open' | 'closed' | 'reveal' | 'board' | 'final' | 'ended';
+export type LivePhase = 'lobby' | 'intro' | 'watch' | 'open' | 'closed' | 'reveal' | 'board' | 'play' | 'final' | 'ended';
 export type LiveAccess = 'SUBJECT' | 'PUBLIC';
 export type LiveSeconds = 10 | 20 | 30 | 60 | 90;
+export type LiveStyle = 'CLASSIC' | 'PLAY';
+export type LiveEnd = 'TIME' | 'POINTS';
+export type LiveEndMinutes = 5 | 10 | 15 | 20;
+export type LiveEndPoints = 3000 | 5000 | 10000;
 export type LiveSettings = {
   access: LiveAccess; questionOnPhones: boolean; speedBonus: boolean;
-  sound: boolean; secondsPerQuestion: LiveSeconds; style: 'CLASSIC';
+  sound: boolean; secondsPerQuestion: LiveSeconds; style: LiveStyle;
+  end?: LiveEnd | null;                // PLAY only; null or missing in CLASSIC
+  endMinutes?: LiveEndMinutes | null;  // set only when end = 'TIME'
+  endPoints?: LiveEndPoints | null;    // set only when end = 'POINTS'
 };
 export type LivePlayerKind = 'phone' | 'buddy';
 export type LivePlayer = { id: string; name: string; photo: string; kind: LivePlayerKind; connected: boolean };
@@ -22,6 +29,7 @@ export type LiveState = {
   playerCount: number; answeredCount: number; paused: boolean; hostConnected: boolean;
   waitingCount: number;             // connected players (not removed) with no answer to the current question yet
   seq: number;                      // grows with every phase move or meta change; drop a state whose seq is lower than the last one shown
+  endsAt?: number | null;           // Play only: the time target (epoch ms) once a TIME game has started, else null; absent in Classic
 };
 export type LiveStanding = { playerId: string; name: string; photo: string; gameScore: number; place: number; placeChange: number };
 export type LiveReveal = {
@@ -37,7 +45,33 @@ export type LiveLast = { questionIndex: number; correct: boolean; fraction: numb
 export type LiveYou = {
   playerId: string; name: string; photo: string; gameScore: number; place: number;
   gapToNext: number | null; nextName: string | null; last: LiveLast | null; answeredCurrent: boolean;
+  /** item: holds an item. round: questions finished so far (Play). Both absent in Classic. */
+  item?: boolean; round?: number;
 };
+export type LiveItemKind = 'meme' | 'swap' | 'steal';
+export type LivePlayTurn = {
+  round: number; question: LiveQuestion;      // texts always included
+  openedAt: number; deadlineAt: number; serverNow: number;   // epoch ms
+  meme: { byName: string } | null;
+};
+export type LivePlayNextAck = { ok: true; turn: LivePlayTurn; you: LiveYou } | { ok: false; reason: 'phase' | 'kicked' | 'busy' };
+export type LivePlayAnswer = { round: number; choices?: number[]; blanks?: string[]; timeout?: boolean };
+export type LivePlayResult = {
+  round: number; correct: boolean; fraction: number;
+  gamePoints: number; basePoints: number; speedPoints: number;
+  correctChoices: number[]; acceptedAnswers: string[][]; itemWon: boolean;
+};
+export type LivePlayAnswerAck = { ok: true; result: LivePlayResult; you: LiveYou } | { ok: false; reason: 'phase' | 'round' | 'shape' | 'kicked' | 'busy' };
+/** The teacher's live score list: best 30, at most once a second. */
+export type LiveScores = { top: LiveStanding[]; playerCount: number; serverNow: number };
+export type LiveTarget = { playerId: string; name: string; photo: string; place: number; gameScore: number; shielded: boolean };
+export type LiveTargetsAck = { ok: true; targets: LiveTarget[] } | { ok: false };
+export type LiveItemUse = { kind: LiveItemKind; targetId: string };
+export type LiveItemParty = { playerId: string; name: string; photo: string; before: number; after: number };
+export type LiveItemEvent = { id: string; kind: LiveItemKind; by: LiveItemParty; to: LiveItemParty; amount: number; at: number };
+/** Sent to a teacher's screen that connects while a Play game is at play: the latest item events (at most 20), oldest first, for its "latest pranks" list only (no banners, no sounds). */
+export type LiveItems = { events: LiveItemEvent[] };
+export type LiveItemAck = { ok: true; event: LiveItemEvent; you: LiveYou } | { ok: false; reason: 'none' | 'phase' | 'target' | 'shielded' | 'kind' | 'busy' };
 /** A class game's grade write: written = scores saved, kept = a better score was already there, notGraded = no grade (no work record, not assigned, or a teacher override). */
 export type LiveGradeCounts = { written: number; kept: number; notGraded: number };
 /** grades is present once a class game's grades were written (or tried); gradesSaved says whether every student was handled. */

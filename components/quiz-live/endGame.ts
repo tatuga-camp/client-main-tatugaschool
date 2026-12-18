@@ -1,7 +1,9 @@
 import type { LiveFinal, LiveState } from "../../interfaces/LiveQuiz";
+import { savesGrades } from "./liveSetup";
 
 /**
- * What ending the game must ask the teacher (design 6.5).
+ * What ending the game must ask the teacher (design 6.5). "SUBJECT" below means
+ * a game that saves grades (class game in Classic style); a Play game never asks.
  * At the final screen: 'ask-save' for a SUBJECT game whose scores are not
  * saved (a question was skipped, or the grade write failed), else 'none'.
  * Before it: 'ask-save' for a SUBJECT game with at least one question
@@ -13,9 +15,9 @@ export function endPrompt(
   final: LiveFinal | null = null,
 ): "none" | "ask-save" | "confirm-only" {
   if (s.phase === "final") {
-    return s.settings.access === "SUBJECT" && !final?.gradesSaved ? "ask-save" : "none";
+    return savesGrades(s.settings) && !final?.gradesSaved ? "ask-save" : "none";
   }
-  if (s.settings.access === "SUBJECT" && s.phase !== "lobby" && playedQuestions >= 1) {
+  if (savesGrades(s.settings) && s.phase !== "lobby" && playedQuestions >= 1) {
     return "ask-save";
   }
   return "confirm-only";
@@ -32,7 +34,7 @@ export function canSaveAtFinal(
   final: LiveFinal | null,
   saveAsked = false,
 ): boolean {
-  if (s.settings.access !== "SUBJECT" || !final || final.gradesSaved) return false;
+  if (!savesGrades(s.settings) || !final || final.gradesSaved) return false;
   return s.phase === "final" || (s.phase === "ended" && saveAsked);
 }
 
@@ -43,7 +45,7 @@ export function canSaveAtFinal(
  * offers the retry. A game ended with Don't save is removed, never loaded.
  */
 export function failedSaveOnLoad(first: Pick<LiveState, "phase" | "settings">): boolean {
-  return first.phase === "ended" && first.settings.access === "SUBJECT";
+  return first.phase === "ended" && savesGrades(first.settings);
 }
 
 /**
