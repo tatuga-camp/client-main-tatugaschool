@@ -27,8 +27,8 @@ export function prankDetail(lang: Language, event: LiveItemEvent): string {
 }
 
 /**
- * One banner per item use, over the reveal, the board and the intro. Banners
- * queue; the ones still waiting are dropped when a question opens.
+ * One banner per item use, over the Play scene's score list. Banners queue;
+ * the ones still waiting are dropped at the end (see dropsOn).
  */
 export default function PrankBanner({ lang, items, phase, onShow }: Props) {
   const reduceMotion = useReducedMotion();

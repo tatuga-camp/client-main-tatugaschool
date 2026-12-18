@@ -320,4 +320,15 @@ export const quizLiveLanguage = {
     pick(l, "but they had no points to take", "แต่เขาไม่มีคะแนนให้ขโมย"),
   prankMemeNext: (l: Language) =>
     pick(l, "Their next question has silly answers", "คำถามข้อถัดไปของเขามีคำตอบตลก ๆ"),
+
+  // Play host scene (live score list and latest pranks)
+  playScoresTitle: (l: Language) => pick(l, "Live scores", "คะแนนสด"),
+  playOnPhones: (l: Language) =>
+    pick(l, "Students answer at their own speed on their phones", "นักเรียนตอบตามจังหวะของตัวเองบนมือถือ"),
+  playScoresWaiting: (l: Language) =>
+    pick(l, "Scores appear as students answer", "คะแนนจะขึ้นเมื่อนักเรียนเริ่มตอบ"),
+  playMore: (l: Language, n: number) =>
+    pick(l, `+ ${n.toLocaleString("en-US")} more`, `และอีก ${n.toLocaleString("en-US")} คน`),
+  latestPranks: (l: Language) => pick(l, "Latest pranks", "การแกล้งล่าสุด"),
+  noPranksYet: (l: Language) => pick(l, "No pranks yet", "ยังไม่มีใครแกล้งกัน"),
 };

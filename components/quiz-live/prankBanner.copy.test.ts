@@ -20,7 +20,7 @@ test("banner wording: every kind, both languages, spec phrases", () => {
 test("banner wording: a steal from a player with 0 points says it found nothing", () => {
   const p = (before: number, after: number) => ({ playerId: "p", name: "N", photo: "", before, after });
   const nothing: LiveItemEvent = {
-    id: "z", kind: "steal", by: p(100, 100), to: p(0, 0), amount: 0, questionIndex: 0, at: 0,
+    id: "z", kind: "steal", by: p(100, 100), to: p(0, 0), amount: 0, at: 0,
   };
   for (const l of ["en", "th"] as const) {
     const did = t.prankDid(l, "steal", 0);
@@ -40,7 +40,7 @@ test("banner wording: a steal from a player with 0 points says it found nothing"
 
 const ev = (id: string): LiveItemEvent => {
   const p = { playerId: "p", name: "N", photo: "", before: 0, after: 0 };
-  return { id, kind: "swap", by: p, to: p, amount: 0, questionIndex: 0, at: 0 };
+  return { id, kind: "swap", by: p, to: p, amount: 0, at: 0 };
 };
 
 test("queue drain: 5 waiting go 1.5 s each, then the last ones 3 s; drop skips all", () => {
