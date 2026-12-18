@@ -168,3 +168,17 @@ test("setupNote", () => {
   // Play, once, in a public game: scores are not saved anyway, no grade promise.
   assert.equal(setupNote({ ...base, access: "PUBLIC", style: "PLAY", end: "ONCE" }), null);
 });
+
+test("withEnd replaces an invalid stored target with the default", () => {
+  const bad = { ...base, style: "PLAY", end: "ONCE", endMinutes: 7, endPoints: 1 } as unknown as typeof base;
+  assert.equal(withEnd(bad, "TIME").endMinutes, 10);
+  assert.equal(withEnd(bad, "POINTS").endPoints, 5000);
+});
+
+test("withStyle PLAY from a Classic game yields a valid Play game and never saves a repeating game", () => {
+  const s = withEnd(withStyle({ ...base, speedBonus: false }, "PLAY"), "POINTS");
+  assert.equal(s.speedBonus, true);
+  assert.equal(s.endPoints, 5000);
+  assert.equal(savesGrades(s), false);
+  assert.equal(savesGrades(withEnd(s, "ONCE")), true);
+});
