@@ -6,6 +6,9 @@ import {
   QuizQuestionType,
 } from "../interfaces";
 
+/** Most options a choice question may have (the server enforces the same). */
+export const MAX_QUIZ_OPTIONS = 6;
+
 const TOKEN = /\{\{([A-Za-z0-9_-]{1,32})\}\}/g;
 
 export function newQuizId(): string {
