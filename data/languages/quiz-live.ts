@@ -297,4 +297,24 @@ export const quizLiveLanguage = {
       `Remove ${name} from the game? They cannot join again and get no grade from this game.`,
       `นำ ${name} ออกจากเกมใช่ไหม ผู้เล่นจะเข้าร่วมอีกไม่ได้และไม่ได้คะแนนจากเกมนี้`,
     ),
+
+  // Prank banner
+  prankDid: (l: Language, kind: "meme" | "swap" | "steal", amount: number) =>
+    kind === "steal"
+      ? pick(
+          l,
+          `stole ${amount.toLocaleString("en-US")} points from`,
+          `ขโมย ${amount.toLocaleString("en-US")} คะแนนจาก`,
+        )
+      : kind === "swap"
+        ? pick(l, "swapped points with", "สลับคะแนนกับ")
+        : pick(l, "sent meme answers to", "ส่งคำตอบมีมไปให้"),
+  prankScore: (l: Language, before: number, after: number) =>
+    pick(
+      l,
+      `${before.toLocaleString("en-US")} \u2192 ${after.toLocaleString("en-US")} points`,
+      `${before.toLocaleString("en-US")} \u2192 ${after.toLocaleString("en-US")} คะแนน`,
+    ),
+  prankMemeNext: (l: Language) =>
+    pick(l, "Their next question has silly answers", "คำถามข้อถัดไปของเขามีคำตอบตลก ๆ"),
 };

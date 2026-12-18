@@ -37,6 +37,8 @@ type Props = {
   clockOffset?: number;
   players: LivePlayer[];
   onKick: (playerId: string) => void;
+  /** Drawn over the scene (the prank banner). */
+  overlay?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -99,6 +101,7 @@ export default function HostStage({
   clockOffset = 0,
   players,
   onKick,
+  overlay,
   children,
 }: Props) {
   const reduceMotion = useReducedMotion();
@@ -284,6 +287,8 @@ export default function HostStage({
             {children}
           </motion.div>
         </AnimatePresence>
+
+        {overlay}
 
         {state.paused && playing && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-icon-color/60 backdrop-blur-sm">

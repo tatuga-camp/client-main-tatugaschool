@@ -17,6 +17,7 @@ import HostWatch from "../../../../../components/quiz-live/HostWatch";
 import { canSaveAtFinal, failedSaveOnLoad } from "../../../../../components/quiz-live/endGame";
 import { repeats, savesGrades } from "../../../../../components/quiz-live/liveSetup";
 import { afterAck, canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
+import PrankBanner from "../../../../../components/quiz-live/PrankBanner";
 import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
 import {
   type LastLiveGame,
@@ -116,7 +117,7 @@ export default function LiveQuizHostPage({
   }, [assignmentId]);
 
   const host = useLiveQuizHost(game?.hostTicket ?? null);
-  const { state, status, players, reveal, final, offset, act, kick, setSound } = host;
+  const { state, status, players, reveal, final, items, offset, act, kick, setSound } = host;
 
   // Remember this game for the reload fallback above.
   const gameId = game?.gameId;
@@ -672,6 +673,14 @@ export default function LiveQuizHostPage({
         clockOffset={offset}
         players={players}
         onKick={askKick}
+        overlay={
+          <PrankBanner
+            lang={lang}
+            items={items}
+            phase={state.phase}
+            onShow={() => sfx.play("prank")}
+          />
+        }
       >
         {scene}
       </HostStage>
