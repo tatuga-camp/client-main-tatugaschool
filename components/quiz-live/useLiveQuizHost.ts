@@ -4,6 +4,7 @@ import type {
   HostAck,
   HostAction,
   LiveFinal,
+  LiveItemEvent,
   LivePlayer,
   LiveReveal,
   LiveState,
@@ -27,6 +28,9 @@ export const SERVER_DROP_RETRY_MS = 1000;
 /** Handshake failures before the first connect, before the host gives up. */
 export const MAX_FIRST_CONNECT_ERRORS = 5;
 
+/** Item events kept for the prank banners. */
+export const MAX_ITEM_EVENTS = 20;
+
 /** The live-quiz namespace URL; a trailing slash in the base would make it `//live-quiz`. */
 export function liveSocketUrl(base: string | undefined): string {
   return `${(base ?? "").replace(/\/+$/, "")}/live-quiz`;
@@ -38,6 +42,8 @@ export function useLiveQuizHost(ticket: string | null): {
   players: LivePlayer[];
   reveal: LiveReveal | null;
   final: LiveFinal | null;
+  /** Item uses seen, newest last, at most MAX_ITEM_EVENTS, no duplicate ids. */
+  items: LiveItemEvent[];
   offset: number;
   /** `from`: the step a `next` or `skip` was sent from (see hostActionMsg). */
   act(action: HostAction, save?: boolean, from?: LiveStep | null): Promise<HostAck>;
@@ -49,12 +55,14 @@ export function useLiveQuizHost(ticket: string | null): {
   const [players, setPlayers] = useState<LivePlayer[]>([]);
   const [reveal, setReveal] = useState<LiveReveal | null>(null);
   const [final, setFinal] = useState<LiveFinal | null>(null);
+  const [items, setItems] = useState<LiveItemEvent[]>([]);
   const [offset, setOffset] = useState(0);
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
     if (!ticket) return;
     setStatus("connecting");
+    setItems([]);
     const socket = io(liveSocketUrl(process.env.NEXT_PUBLIC_SERVER_URL), {
       transports: ["websocket"],
       auth: { ticket },
@@ -118,6 +126,13 @@ export function useLiveQuizHost(ticket: string | null): {
     socket.on("players", (list: LivePlayer[]) => setPlayers(list));
     socket.on("reveal", (r: LiveReveal) => setReveal(r));
     socket.on("final", (f: LiveFinal) => setFinal(f));
+    socket.on("item", (e: LiveItemEvent) =>
+      setItems((list) =>
+        list.some((x) => x.id === e.id)
+          ? list
+          : [...list, e].slice(-MAX_ITEM_EVENTS),
+      ),
+    );
 
     return () => {
       if (retryTimer !== null) clearTimeout(retryTimer);
@@ -154,5 +169,5 @@ export function useLiveQuizHost(ticket: string | null): {
     [emit],
   );
 
-  return { status, state, players, reveal, final, offset, act, kick, setSound };
+  return { status, state, players, reveal, final, items, offset, act, kick, setSound };
 }

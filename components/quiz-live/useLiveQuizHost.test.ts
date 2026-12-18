@@ -432,3 +432,36 @@ test("an action while disconnected, or one whose ack times out, answers 'gone'",
   assert.deepEqual(await h.result.current.act("pause"), { ok: false, reason: "gone" });
   h.unmount();
 });
+
+function itemEvent(id: string) {
+  const party = { playerId: "p", name: "N", photo: "", before: 0, after: 0 };
+  return { id, kind: "steal", by: party, to: party, amount: 200, questionIndex: 0, at: 1 };
+}
+
+test("item events are kept newest last, without duplicates, at most 20", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  assert.deepEqual(h.result.current.items, []);
+  s.fire("item", itemEvent("a"));
+  s.fire("item", itemEvent("b"));
+  s.fire("item", itemEvent("a"));
+  assert.deepEqual(h.result.current.items.map((e) => e.id), ["a", "b"]);
+  for (let i = 0; i < 25; i++) s.fire("item", itemEvent(`x${i}`));
+  const ids = h.result.current.items.map((e) => e.id);
+  assert.equal(ids.length, 20);
+  assert.equal(ids[19], "x24");
+  assert.equal(ids[0], "x5");
+  h.unmount();
+});
+
+test("items start again with a new ticket", () => {
+  let ticket = "T1";
+  const h = renderHook(() => useLiveQuizHost(ticket));
+  sockets[0].serverConnect();
+  sockets[0].fire("item", itemEvent("a"));
+  ticket = "T2";
+  rerender?.();
+  assert.deepEqual(h.result.current.items, []);
+  h.unmount();
+});

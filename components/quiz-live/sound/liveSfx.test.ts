@@ -250,3 +250,17 @@ test("stopMusic silences the notes already scheduled ahead", () => {
     a.restore();
   }
 });
+
+test("the prank sound plays, and leaves the music running", () => {
+  const restore = stubAudio();
+  const sfx = createLiveSfx();
+  try {
+    assert.doesNotThrow(() => sfx.play("prank"));
+    sfx.startMusic();
+    sfx.play("prank");
+    assert.equal(sfx.isMusicPlaying(), true);
+  } finally {
+    sfx.close();
+    restore();
+  }
+});
