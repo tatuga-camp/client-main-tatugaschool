@@ -15,6 +15,7 @@ import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
 import { canSaveAtFinal, failedSaveOnLoad } from "../../../../../components/quiz-live/endGame";
+import { repeats, savesGrades } from "../../../../../components/quiz-live/liveSetup";
 import { afterAck, canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
 import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
 import {
@@ -121,11 +122,18 @@ export default function LiveQuizHostPage({
   const gameId = game?.gameId;
   const stateTitle = state?.title;
   const stateAccess = state?.settings.access;
+  const stateRepeats = state ? repeats(state.settings) : false;
+  const stateSaves = state ? savesGrades(state.settings) : false;
   useEffect(() => {
     if (gameId && stateTitle !== undefined && stateAccess) {
-      writeLastGame(assignmentId, { gameId, title: stateTitle, access: stateAccess });
+      writeLastGame(assignmentId, {
+        gameId,
+        title: stateTitle,
+        access: stateAccess,
+        ...(stateRepeats ? { repeating: true } : {}),
+      });
     }
-  }, [assignmentId, gameId, stateTitle, stateAccess]);
+  }, [assignmentId, gameId, stateTitle, stateAccess, stateRepeats]);
 
   // Sound: the server's setting, shown at once when the teacher flips it.
   const [soundOn, setSoundOn] = useState(true);
@@ -418,11 +426,11 @@ export default function LiveQuizHostPage({
     if (failedSaveOnLoad(state)) setSaveAsked(true);
   }, [state]);
   useEffect(() => {
-    if (!saveAsked || !final || final.gradesSaved || stateAccess !== "SUBJECT") return;
+    if (!saveAsked || !final || final.gradesSaved || !stateSaves) return;
     if (final === finalAtAsk.current) return;
     finalAtAsk.current = final;
     Swal.fire({ icon: "error", title: t.gradesNotSavedRetry(lang) });
-  }, [final, saveAsked, stateAccess, lang]);
+  }, [final, saveAsked, stateSaves, lang]);
 
   const endGame = async () => {
     if (!state) return;
@@ -493,6 +501,7 @@ export default function LiveQuizHostPage({
             title={stored.title}
             final={stored.final}
             access={stored.access}
+            repeating={stored.repeating}
             subjectId={subjectId}
             assignmentId={assignmentId}
           />
@@ -564,7 +573,7 @@ export default function LiveQuizHostPage({
         <HostIntro
           lang={lang}
           questionNumber={state.questionIndex + 1}
-          questionCount={state.questionCount}
+          questionCount={stateRepeats ? null : state.questionCount}
           paused={paused}
         />
       );
@@ -620,6 +629,7 @@ export default function LiveQuizHostPage({
           title={state.title}
           final={final}
           access={state.settings.access}
+          repeating={stateRepeats}
           subjectId={subjectId}
           assignmentId={assignmentId}
           onSave={
@@ -659,6 +669,7 @@ export default function LiveQuizHostPage({
         onSkip={skip}
         onResume={() => void pauseOrResume("resume")}
         onEnd={() => void endGame()}
+        clockOffset={offset}
         players={players}
         onKick={askKick}
       >

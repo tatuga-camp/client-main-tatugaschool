@@ -17,6 +17,8 @@ import type { Language } from "../../interfaces";
 import type { LivePlayer, LiveState } from "../../interfaces/LiveQuiz";
 import useClickOutside from "../../hook/useClickOutside";
 import { canPause, canSkip } from "./hostAction";
+import { targetLabel, type TargetLabel } from "./liveClock";
+import { repeats } from "./liveSetup";
 
 type Props = {
   lang: Language;
@@ -31,12 +33,27 @@ type Props = {
   /** Skip the current question (intro, watch, open, closed). */
   onSkip: () => void;
   onEnd: () => void;
+  /** serverNow - clientNow, for the countdown of a TIME game. */
+  clockOffset?: number;
   players: LivePlayer[];
   onKick: (playerId: string) => void;
   children: React.ReactNode;
 };
 
 const IN_GAME = new Set(["intro", "watch", "open", "closed", "reveal", "board"]);
+
+function clockText(msLeft: number): string {
+  const total = Math.ceil(msLeft / 1000);
+  const m = Math.floor(total / 60);
+  const sec = total % 60;
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
+function targetText(lang: Language, target: TargetLabel): string {
+  if (target.kind === "points") return t.firstTo(lang, target.points);
+  if (target.kind === "time") return t.timeLeft(lang, clockText(target.msLeft));
+  return t.lastRound(lang);
+}
 
 function TopButton({
   label,
@@ -79,6 +96,7 @@ export default function HostStage({
   onResume,
   onSkip,
   onEnd,
+  clockOffset = 0,
   players,
   onKick,
   children,
@@ -118,6 +136,17 @@ export default function HostStage({
     }
   };
 
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const timed = state.settings.end === "TIME";
+  useEffect(() => {
+    if (!timed) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [timed]);
+  const target = targetLabel(state, nowMs, clockOffset);
+  const repeating = repeats(state.settings);
+
   const playing = IN_GAME.has(state.phase);
   const ended = state.phase === "ended";
 
@@ -129,10 +158,17 @@ export default function HostStage({
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {playing && state.questionIndex >= 0 ? (
             <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-semibold">
-              {t.questionOf(lang, state.questionIndex + 1, state.questionCount)}
+              {repeating
+                ? t.questionN(lang, state.questionIndex + 1)
+                : t.questionOf(lang, state.questionIndex + 1, state.questionCount)}
             </span>
           ) : (
             <b className="min-w-0 truncate text-lg">{state.title}</b>
+          )}
+          {playing && target && (
+            <span className="rounded-full border border-white/30 bg-warning-color px-3 py-1.5 text-sm font-semibold tabular-nums text-icon-color">
+              {targetText(lang, target)}
+            </span>
           )}
           <div ref={listRef} className="relative">
             <button

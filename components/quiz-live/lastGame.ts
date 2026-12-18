@@ -5,7 +5,10 @@ import type { LiveAccess } from "../../interfaces/LiveQuiz";
  * reload on the final screen (when the game is no longer "active") can still
  * show its results from GET v1/live-quiz/:gameId/results.
  */
-export type LastLiveGame = { gameId: string; title: string; access: LiveAccess };
+export type LastLiveGame = { gameId: string; title: string; access: LiveAccess;
+  /** A TIME or POINTS game: its scores are not in the Grade table. */
+  repeating?: boolean;
+};
 
 export function lastGameKey(assignmentId: string): string {
   return `live-quiz:last:${assignmentId}`;
@@ -24,7 +27,12 @@ export function parseLastGame(raw: string | null): LastLiveGame | null {
     ) {
       return null;
     }
-    return { gameId: v.gameId, title: v.title, access: v.access };
+    return {
+      gameId: v.gameId,
+      title: v.title,
+      access: v.access,
+      ...(v.repeating === true ? { repeating: true } : {}),
+    };
   } catch {
     return null;
   }

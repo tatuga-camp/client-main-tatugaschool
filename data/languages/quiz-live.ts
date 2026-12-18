@@ -141,6 +141,22 @@ export const quizLiveLanguage = {
   endGame: (l: Language) => pick(l, "End game", "จบเกม"),
   questionOf: (l: Language, n: number, total: number) =>
     pick(l, `Question ${n} of ${total}`, `ข้อ ${n} จาก ${total}`),
+  questionN: (l: Language, n: number) => pick(l, `Question ${n}`, `ข้อ ${n}`),
+  firstTo: (l: Language, points: number) =>
+    pick(
+      l,
+      `First to ${points.toLocaleString("en-US")}`,
+      `ถึง ${points.toLocaleString("en-US")} คะแนนก่อนชนะ`,
+    ),
+  timeLeft: (l: Language, clock: string) =>
+    pick(l, `${clock} left`, `เหลือ ${clock}`),
+  lastRound: (l: Language) => pick(l, "Last round", "รอบสุดท้าย"),
+  gradesNotInTable: (l: Language) =>
+    pick(
+      l,
+      "The scores of this game are not in the Grade table.",
+      "คะแนนของเกมนี้ไม่อยู่ในตารางคะแนน",
+    ),
   answeredCount: (l: Language, n: number, total: number) =>
     pick(l, `${n} of ${total} answered`, `ตอบแล้ว ${n} จาก ${total}`),
   paused: (l: Language) => pick(l, "Paused", "หยุดชั่วคราว"),

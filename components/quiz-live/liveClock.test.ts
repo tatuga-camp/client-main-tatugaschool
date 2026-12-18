@@ -60,3 +60,46 @@ test("everyoneAnswered waits only for connected players with no answer", () => {
   // connected have answered: 3 connected players are still thinking.
   assert.equal(everyoneAnswered(3, 27), false);
 });
+
+import { targetLabel } from "./liveClock";
+import type { LiveState } from "../../interfaces/LiveQuiz";
+
+const playState = (o: Partial<LiveState["settings"]>, endsAt: number | null = null) =>
+  ({
+    settings: {
+      access: "SUBJECT",
+      questionOnPhones: true,
+      speedBonus: true,
+      sound: true,
+      secondsPerQuestion: 20,
+      style: "PLAY",
+      ...o,
+    },
+    endsAt,
+  }) as unknown as LiveState;
+
+test("targetLabel is null for a game that ends once or has no end set", () => {
+  assert.equal(targetLabel(playState({ end: "ONCE" }), 0, 0), null);
+  assert.equal(targetLabel(playState({}), 0, 0), null);
+});
+
+test("targetLabel gives the point target of a POINTS game", () => {
+  assert.deepEqual(targetLabel(playState({ end: "POINTS", endPoints: 5000 }), 0, 0), {
+    kind: "points",
+    points: 5000,
+  });
+  assert.equal(targetLabel(playState({ end: "POINTS", endPoints: null }), 0, 0), null);
+});
+
+test("targetLabel counts a TIME game down on the server clock", () => {
+  const s = playState({ end: "TIME", endMinutes: 10 }, 1_000_000);
+  // client 400_000 + offset 100_000 = server 500_000 -> 500_000 ms left
+  assert.deepEqual(targetLabel(s, 400_000, 100_000), { kind: "time", msLeft: 500_000 });
+});
+
+test("targetLabel says last round once the time is up, and nothing before the game started", () => {
+  const s = playState({ end: "TIME", endMinutes: 10 }, 1_000);
+  assert.deepEqual(targetLabel(s, 1_000, 0), { kind: "last" });
+  assert.deepEqual(targetLabel(s, 5_000, 0), { kind: "last" });
+  assert.equal(targetLabel(playState({ end: "TIME", endMinutes: 10 }, null), 5_000, 0), null);
+});

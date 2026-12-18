@@ -1,4 +1,4 @@
-import type { LiveStanding } from "../../interfaces/LiveQuiz";
+import type { LiveStanding, LiveState } from "../../interfaces/LiveQuiz";
 
 /** serverNow - clientNow: add it to a client time to get server time. */
 export function clockOffset(serverNow: number, clientNow: number): number {
@@ -56,4 +56,31 @@ export function placeMoves(
     }
   }
   return moves;
+}
+
+export type TargetLabel =
+  | { kind: "points"; points: number }
+  | { kind: "time"; msLeft: number }
+  | { kind: "last" };
+
+/**
+ * The pill of a repeating game's top bar: the point target, the time left, or
+ * "last round" once the time is past. Null for a game that ends once, and for
+ * a TIME game that has not started (no `endsAt` yet).
+ */
+export function targetLabel(
+  state: Pick<LiveState, "settings" | "endsAt">,
+  nowMs: number,
+  offset: number,
+): TargetLabel | null {
+  const { end, endPoints } = state.settings;
+  if (end === "POINTS") {
+    return typeof endPoints === "number" ? { kind: "points", points: endPoints } : null;
+  }
+  if (end === "TIME") {
+    if (typeof state.endsAt !== "number") return null;
+    const msLeft = state.endsAt - (nowMs + offset);
+    return msLeft > 0 ? { kind: "time", msLeft } : { kind: "last" };
+  }
+  return null;
 }
