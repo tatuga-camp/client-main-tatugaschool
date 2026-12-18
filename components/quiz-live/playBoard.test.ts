@@ -52,3 +52,27 @@ test("shouldSendTimeUp: only at 0, then every 2 s", () => {
   assert.equal(shouldSendTimeUp(0, 5000, 6999), false);
   assert.equal(shouldSendTimeUp(0, 5000, 7000), true);
 });
+
+test("the page's tick loop sends play:time at 0 and every 2 s until the phase moves", () => {
+  // Simulates live.tsx: a 250 ms tick, send when shouldSendTimeUp says so.
+  const endsAt = 10_000;
+  let last: number | null = null;
+  const sent: number[] = [];
+  for (let now = 8_000; now <= 17_000; now += 250) {
+    const c = countdown(endsAt, now, 0);
+    assert.ok(c);
+    if (shouldSendTimeUp(c.msLeft, last, now)) {
+      last = now;
+      sent.push(now);
+    }
+  }
+  assert.deepEqual(sent, [10_000, 12_000, 14_000, 16_000]);
+});
+
+test("countdown follows the server clock when the teacher's clock is wrong", () => {
+  // Teacher clock 5 min behind the server: offset = +300 000.
+  const c = countdown(1_000_000, 700_000 - 60_000, 300_000);
+  assert.deepEqual(c, { msLeft: 60_000, label: "01:00" });
+  // Teacher clock ahead by 5 min: reaches 0 on the server's time, not early.
+  assert.equal(countdown(1_000_000, 1_000_000 + 300_000 - 1, -300_000)?.msLeft, 1);
+});

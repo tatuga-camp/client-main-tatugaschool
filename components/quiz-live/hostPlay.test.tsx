@@ -132,3 +132,59 @@ test("HostPlay: no pranks yet says so", () => {
   );
   assert.ok(html.includes(t.noPranksYet("en")));
 });
+
+test("HostPlay sorts rows by place even when the list arrives out of order", () => {
+  const html = renderToStaticMarkup(
+    <HostPlay
+      lang="en"
+      end="TIME"
+      endPoints={null}
+      clockLabel="05:00"
+      scores={scores([row(3, 10), row(1, 300), row(2, 200)])}
+      playerCount={3}
+      items={[]}
+    />,
+  );
+  const names = [...html.matchAll(/Player (\d)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(names)], ["1", "2", "3"]);
+});
+
+test("HostPlay: the last minute turns the clock yellow, otherwise not", () => {
+  const render = (urgent: boolean) =>
+    renderToStaticMarkup(
+      <HostPlay
+        lang="en"
+        end="TIME"
+        endPoints={null}
+        clockLabel="00:30"
+        clockUrgent={urgent}
+        scores={null}
+        playerCount={0}
+        items={[]}
+      />,
+    );
+  assert.ok(render(true).includes("text-warning-color"));
+  assert.ok(!/role="timer"[^>]*text-warning-color/.test(render(false)));
+});
+
+test("HostPlay: a TIME game without a clock label, and a POINTS game without a target, still render", () => {
+  const a = renderToStaticMarkup(
+    <HostPlay lang="en" end="TIME" endPoints={null} clockLabel={null}
+      scores={scores([row(1, 5)])} playerCount={1} items={[]} />,
+  );
+  assert.ok(!a.includes('role="timer"'));
+  const b = renderToStaticMarkup(
+    <HostPlay lang="en" end="POINTS" endPoints={null} clockLabel={null}
+      scores={scores([row(1, 5)])} playerCount={1} items={[]} />,
+  );
+  assert.ok(!b.includes('role="progressbar"'));
+  assert.ok(b.includes("Player 1"));
+});
+
+test("HostPlay: '+ N more' uses the score list's player count over the page's", () => {
+  const html = renderToStaticMarkup(
+    <HostPlay lang="en" end="TIME" endPoints={null} clockLabel="01:00"
+      scores={scores([row(1, 5)], 8)} playerCount={2} items={[]} />,
+  );
+  assert.ok(html.includes(t.playMore("en", 7)));
+});
