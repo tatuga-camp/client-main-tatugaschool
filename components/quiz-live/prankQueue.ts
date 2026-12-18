@@ -20,7 +20,15 @@ export function bannerMs(waiting: number): number {
   return waiting > 3 ? 1500 : 3000;
 }
 
-/** Banners still waiting are dropped when a question opens (and at the end). */
+/** The last `n` item events, newest first (the "latest pranks" list in Play). */
+export function latestPranks(items: LiveItemEvent[], n = 5): LiveItemEvent[] {
+  return items.slice(-n).reverse();
+}
+
+/**
+ * Banners still waiting are dropped when a question opens (and at the end).
+ * Play has no questions on the teacher's screen, so they all show there.
+ */
 export function dropsOn(phase: LivePhase): boolean {
   return (
     phase === "watch" ||

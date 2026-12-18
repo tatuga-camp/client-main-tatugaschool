@@ -7,6 +7,7 @@ import type {
   LiveItemEvent,
   LivePlayer,
   LiveReveal,
+  LiveScores,
   LiveState,
   LiveStep,
 } from "../../interfaces/LiveQuiz";
@@ -44,11 +45,15 @@ export function useLiveQuizHost(ticket: string | null): {
   final: LiveFinal | null;
   /** Item uses seen, newest last, at most MAX_ITEM_EVENTS, no duplicate ids. */
   items: LiveItemEvent[];
+  /** Play: the live score list (best 30), null until the server sends one. */
+  scores: LiveScores | null;
   offset: number;
   /** `from`: the step a `next` or `skip` was sent from (see hostActionMsg). */
   act(action: HostAction, save?: boolean, from?: LiveStep | null): Promise<HostAck>;
   kick(playerId: string): Promise<HostAck>;
   setSound(on: boolean): Promise<HostAck>;
+  /** Play, TIME: tell the server this screen's clock reached `endsAt`. */
+  timeUp(): void;
 } {
   const [status, setStatus] = useState<Status>("connecting");
   const [state, setState] = useState<LiveState | null>(null);
@@ -56,6 +61,7 @@ export function useLiveQuizHost(ticket: string | null): {
   const [reveal, setReveal] = useState<LiveReveal | null>(null);
   const [final, setFinal] = useState<LiveFinal | null>(null);
   const [items, setItems] = useState<LiveItemEvent[]>([]);
+  const [scores, setScores] = useState<LiveScores | null>(null);
   const [offset, setOffset] = useState(0);
   const socketRef = useRef<Socket | null>(null);
 
@@ -63,6 +69,7 @@ export function useLiveQuizHost(ticket: string | null): {
     if (!ticket) return;
     setStatus("connecting");
     setItems([]);
+    setScores(null);
     const socket = io(liveSocketUrl(process.env.NEXT_PUBLIC_SERVER_URL), {
       transports: ["websocket"],
       auth: { ticket },
@@ -77,6 +84,9 @@ export function useLiveQuizHost(ticket: string | null): {
     // arrive after the newer one; showing it would put the screen back a step
     // whose Next was already sent. Equal seq repeats the same phase.
     let lastSeq = -Infinity;
+    // Score lists come from every server instance, each at most once a
+    // second; one read earlier can arrive after a newer one.
+    let lastScoresAt = -Infinity;
 
     socket.on("connect", () => {
       connectedOnce = true;
@@ -126,6 +136,11 @@ export function useLiveQuizHost(ticket: string | null): {
     socket.on("players", (list: LivePlayer[]) => setPlayers(list));
     socket.on("reveal", (r: LiveReveal) => setReveal(r));
     socket.on("final", (f: LiveFinal) => setFinal(f));
+    socket.on("scores", (next: LiveScores) => {
+      if (next.serverNow < lastScoresAt) return;
+      lastScoresAt = next.serverNow;
+      setScores(next);
+    });
     socket.on("item", (e: LiveItemEvent) =>
       setItems((list) =>
         list.some((x) => x.id === e.id)
@@ -169,5 +184,24 @@ export function useLiveQuizHost(ticket: string | null): {
     [emit],
   );
 
-  return { status, state, players, reveal, final, items, offset, act, kick, setSound };
+  const timeUp = useCallback(() => {
+    // The answer does not matter: the move to final comes as `state`, and
+    // the page sends again 2 s later while the phase has not moved.
+    void emit("play:time", {});
+  }, [emit]);
+
+  return {
+    status,
+    state,
+    players,
+    reveal,
+    final,
+    items,
+    scores,
+    offset,
+    act,
+    kick,
+    setSound,
+    timeUp,
+  };
 }
