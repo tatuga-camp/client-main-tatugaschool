@@ -219,19 +219,8 @@ test("HostStage shows the paused cover only in game, and the reconnecting strip"
   assert.ok(!stage(state("board")).includes(t.reconnecting("th")));
 });
 
-test("HostStage in a repeating game shows 'Question n' without a total, plus the target pill", () => {
-  const base = state("open");
-  const pts = stage({
-    ...base,
-    settings: { ...base.settings, style: "PLAY", end: "POINTS", endPoints: 5000 },
-  });
-  assert.ok(pts.includes(t.questionN("th", 5)));
-  assert.ok(!pts.includes(t.questionOf("th", 5, 12)));
-  assert.ok(pts.includes(t.firstTo("th", 5000)));
-  const timed = stage({
-    ...base,
-    settings: { ...base.settings, style: "PLAY", end: "TIME", endMinutes: 10 },
-    endsAt: Date.now() - 5000,
-  });
-  assert.ok(timed.includes(t.lastRound("th")));
+test("HostStage in a Classic game shows 'Question n of total' and no target pill", () => {
+  const html = stage(state("open"));
+  assert.ok(html.includes(t.questionOf("th", 5, 12)));
+  assert.ok(!html.includes(t.firstTo("th", 5000)));
 });

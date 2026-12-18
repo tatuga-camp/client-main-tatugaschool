@@ -6,8 +6,8 @@ import type { LiveAccess } from "../../interfaces/LiveQuiz";
  * show its results from GET v1/live-quiz/:gameId/results.
  */
 export type LastLiveGame = { gameId: string; title: string; access: LiveAccess;
-  /** A TIME or POINTS game: its scores are not in the Grade table. */
-  repeating?: boolean;
+  /** A Play game: its scores are not in the Grade table. */
+  play?: boolean;
 };
 
 export function lastGameKey(assignmentId: string): string {
@@ -31,7 +31,7 @@ export function parseLastGame(raw: string | null): LastLiveGame | null {
       gameId: v.gameId,
       title: v.title,
       access: v.access,
-      ...(v.repeating === true ? { repeating: true } : {}),
+      ...(v.play === true ? { play: true } : {}),
     };
   } catch {
     return null;

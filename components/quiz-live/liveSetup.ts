@@ -25,46 +25,52 @@ export const LIVE_END_POINTS: LiveEndPoints[] = [3000, 5000, 10000];
 const DEFAULT_END_MINUTES: LiveEndMinutes = 10;
 const DEFAULT_END_POINTS: LiveEndPoints = 5000;
 
-/** A game that ends only when its time or point target is reached. */
-export function repeats(s: LiveSettings): boolean {
-  return s.end === "TIME" || s.end === "POINTS";
+/** A Play game: student-paced, ends by time or points, never saves grades. */
+export function isPlay(s: Pick<LiveSettings, "style">): boolean {
+  return s.style === "PLAY";
 }
 
-/** Same rule as the server: only a class game that ends once saves grades. */
+/** Same rule as the server: only a class game in Classic style saves grades. */
 export function savesGrades(s: LiveSettings): boolean {
-  return s.access === "SUBJECT" && !repeats(s);
+  return s.access === "SUBJECT" && !isPlay(s);
 }
+
+/** The Classic-only choices Play overrides (switches forced on and locked). */
+export type ClassicChoices = Pick<LiveSettings, "speedBonus" | "questionOnPhones">;
 
 /**
- * Switch the game style; Play forces the speed bonus, Classic resets the end.
- * `classicSpeedBonus` is the teacher's own Classic choice of the speed bonus,
- * which Play overrides (switch forced on and locked): leaving Play for
- * Classic puts that choice back.
+ * Switch the game style. Play forces the speed bonus and the question on
+ * phones on and starts with the time end (10 minutes). Classic clears the end
+ * fields; leaving Play for Classic puts back the teacher's own Classic
+ * choices (`classic`), which the sheet keeps while Play has the switches.
  */
 export function withStyle(
   s: LiveSettings,
   style: LiveStyle,
-  classicSpeedBonus: boolean = s.speedBonus,
+  classic: ClassicChoices = s,
 ): LiveSettings {
   if (style === "CLASSIC") {
-    const speedBonus = s.style === "PLAY" ? classicSpeedBonus : s.speedBonus;
+    const back = s.style === "PLAY" ? classic : s;
     return {
       ...s,
       style,
-      speedBonus,
-      end: "ONCE",
+      speedBonus: back.speedBonus,
+      questionOnPhones: back.questionOnPhones,
+      end: null,
       endMinutes: null,
       endPoints: null,
     };
   }
-  const end: LiveEnd = s.end ?? "ONCE";
-  return withEnd({ ...s, style, speedBonus: true, end }, end);
+  return withEnd(
+    { ...s, style, speedBonus: true, questionOnPhones: true },
+    s.end ?? "TIME",
+  );
 }
 
-/** Choose how a Play game ends; the field of the other ends is cleared. */
+/** Choose how a Play game ends; the field of the other end is cleared. */
 export function withEnd(s: LiveSettings, end: LiveEnd): LiveSettings {
-  if (s.style !== "PLAY") {
-    return { ...s, end: "ONCE", endMinutes: null, endPoints: null };
+  if (!isPlay(s)) {
+    return { ...s, end: null, endMinutes: null, endPoints: null };
   }
   return {
     ...s,
@@ -94,11 +100,9 @@ export function selfStudyNotePercent(
   return savesGrades(s) && typeof percent === "number" ? percent : null;
 }
 
-/** Which note the setup sheet shows under the Play choices, if any. */
-export function setupNote(s: LiveSettings): "play-grades" | "not-saved" | null {
-  if (s.style !== "PLAY") return null;
-  if (repeats(s)) return "not-saved";
-  return s.access === "SUBJECT" ? "play-grades" : null;
+/** The note the setup sheet shows under the Play choices, if any. */
+export function setupNote(s: LiveSettings): "not-saved" | null {
+  return isPlay(s) ? "not-saved" : null;
 }
 
 export type PlayLiveBlock =

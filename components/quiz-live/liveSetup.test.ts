@@ -6,7 +6,7 @@ import {
   LIVE_END_MINUTES,
   LIVE_END_POINTS,
   playLiveBlock,
-  repeats,
+  isPlay,
   savesGrades,
   selfStudyNotePercent,
   setupNote,
@@ -96,10 +96,8 @@ test("end choices", () => {
   assert.deepEqual(LIVE_END_POINTS, [3000, 5000, 10000]);
 });
 
-test("savesGrades: class game that ends once, in both styles", () => {
+test("savesGrades: a class game in Classic style only", () => {
   assert.equal(savesGrades(base), true);
-  assert.equal(savesGrades({ ...base, end: "ONCE" }), true);
-  assert.equal(savesGrades({ ...base, style: "PLAY", end: "ONCE" }), true);
   assert.equal(savesGrades({ ...base, style: "PLAY", end: "TIME", endMinutes: 10 }), false);
   assert.equal(savesGrades({ ...base, style: "PLAY", end: "POINTS", endPoints: 5000 }), false);
   assert.equal(savesGrades({ ...base, access: "PUBLIC" }), false);
@@ -109,15 +107,7 @@ test("selfStudyNotePercent: only when the game saves grades and the quiz has a p
   const pass = quiz({ passPercent: 80 });
   assert.equal(selfStudyNotePercent(base, pass), 80);
   assert.equal(
-    selfStudyNotePercent({ ...base, style: "PLAY", end: "ONCE" }, pass),
-    80,
-  );
-  assert.equal(
     selfStudyNotePercent({ ...base, style: "PLAY", end: "TIME", endMinutes: 10 }, pass),
-    null,
-  );
-  assert.equal(
-    selfStudyNotePercent({ ...base, style: "PLAY", end: "POINTS", endPoints: 5000 }, pass),
     null,
   );
   assert.equal(selfStudyNotePercent({ ...base, access: "PUBLIC" }, pass), null);
@@ -125,42 +115,43 @@ test("selfStudyNotePercent: only when the game saves grades and the quiz has a p
   assert.equal(selfStudyNotePercent(base, undefined), null);
 });
 
-test("repeats is true for TIME and POINTS only", () => {
-  assert.equal(repeats(base), false);
-  assert.equal(repeats({ ...base, end: "ONCE" }), false);
-  assert.equal(repeats({ ...base, end: "TIME" }), true);
-  assert.equal(repeats({ ...base, end: "POINTS" }), true);
+test("isPlay is true for the Play style only", () => {
+  assert.equal(isPlay(base), false);
+  assert.equal(isPlay({ ...base, style: "PLAY" }), true);
 });
 
-test("withStyle PLAY forces the speed bonus and ONCE", () => {
-  const s = withStyle({ ...base, speedBonus: false }, "PLAY");
+test("withStyle PLAY defaults to TIME 10 minutes and forces speed bonus and phones", () => {
+  const s = withStyle({ ...base, speedBonus: false, questionOnPhones: false }, "PLAY");
   assert.equal(s.style, "PLAY");
   assert.equal(s.speedBonus, true);
-  assert.equal(s.end, "ONCE");
-  assert.equal(s.endMinutes, null);
+  assert.equal(s.questionOnPhones, true);
+  assert.equal(s.end, "TIME");
+  assert.equal(s.endMinutes, 10);
   assert.equal(s.endPoints, null);
 });
 
-test("withStyle CLASSIC resets the end and clears targets", () => {
-  const play = withEnd(withStyle(base, "PLAY"), "TIME");
+test("withStyle CLASSIC clears the end fields", () => {
+  const play = withEnd(withStyle(base, "PLAY"), "POINTS");
   const s = withStyle(play, "CLASSIC");
   assert.equal(s.style, "CLASSIC");
-  assert.equal(s.end, "ONCE");
+  assert.equal(s.end, null);
   assert.equal(s.endMinutes, null);
   assert.equal(s.endPoints, null);
 });
 
-test("withStyle CLASSIC after PLAY restores the teacher's Classic speed bonus", () => {
-  const classicOff = { ...base, speedBonus: false };
-  const play = withStyle(classicOff, "PLAY", classicOff.speedBonus);
+test("withStyle CLASSIC after PLAY restores both earlier Classic choices", () => {
+  const classic = { speedBonus: false, questionOnPhones: false };
+  const start = { ...base, ...classic };
+  const play = withStyle(start, "PLAY", classic);
   assert.equal(play.speedBonus, true);
-  const back = withStyle(play, "CLASSIC", false);
-  assert.equal(back.style, "CLASSIC");
+  assert.equal(play.questionOnPhones, true);
+  const back = withStyle(play, "CLASSIC", classic);
   assert.equal(back.speedBonus, false);
-  // A teacher who left it on gets it on.
-  assert.equal(withStyle(withStyle(base, "PLAY", true), "CLASSIC", true).speedBonus, true);
-  // Choosing Classic again while in Classic keeps the switch as it is.
-  assert.equal(withStyle(classicOff, "CLASSIC", true).speedBonus, false);
+  assert.equal(back.questionOnPhones, false);
+  // Choosing Classic again while in Classic keeps the switches as they are.
+  const kept = withStyle(start, "CLASSIC", { speedBonus: true, questionOnPhones: true });
+  assert.equal(kept.speedBonus, false);
+  assert.equal(kept.questionOnPhones, false);
 });
 
 test("withStyle PLAY keeps a chosen end", () => {
@@ -171,48 +162,35 @@ test("withStyle PLAY keeps a chosen end", () => {
 
 test("withEnd uses the defaults and nulls the other field", () => {
   const play = withStyle(base, "PLAY");
-  const time = withEnd(play, "TIME");
-  assert.equal(time.end, "TIME");
-  assert.equal(time.endMinutes, 10);
-  assert.equal(time.endPoints, null);
-  const pts = withEnd(time, "POINTS");
+  const pts = withEnd(play, "POINTS");
+  assert.equal(pts.end, "POINTS");
   assert.equal(pts.endPoints, 5000);
   assert.equal(pts.endMinutes, null);
-  const once = withEnd(pts, "ONCE");
-  assert.equal(once.endMinutes, null);
-  assert.equal(once.endPoints, null);
+  const time = withEnd(pts, "TIME");
+  assert.equal(time.endMinutes, 10);
+  assert.equal(time.endPoints, null);
 });
 
 test("withEnd keeps a valid earlier choice", () => {
-  const s = withEnd({ ...base, style: "PLAY", end: "ONCE", endMinutes: 20 }, "TIME");
+  const s = withEnd({ ...base, style: "PLAY", end: "POINTS", endMinutes: 20 }, "TIME");
   assert.equal(s.endMinutes, 20);
 });
 
 test("withEnd does nothing to a Classic game", () => {
   const s = withEnd(base, "TIME");
-  assert.equal(s.end, "ONCE");
+  assert.equal(s.end, null);
   assert.equal(s.endMinutes, null);
 });
 
-test("setupNote", () => {
+test("setupNote: Play always says its scores are not saved, Classic says nothing", () => {
   assert.equal(setupNote(base), null);
-  assert.equal(setupNote({ ...base, style: "PLAY", end: "ONCE" }), "play-grades");
   assert.equal(setupNote({ ...base, style: "PLAY", end: "TIME", endMinutes: 5 }), "not-saved");
-  assert.equal(setupNote({ ...base, style: "PLAY", end: "POINTS", endPoints: 3000 }), "not-saved");
-  // Play, once, in a public game: scores are not saved anyway, no grade promise.
-  assert.equal(setupNote({ ...base, access: "PUBLIC", style: "PLAY", end: "ONCE" }), null);
+  assert.equal(setupNote({ ...base, access: "PUBLIC", style: "PLAY", end: "POINTS", endPoints: 3000 }), "not-saved");
 });
 
 test("withEnd replaces an invalid stored target with the default", () => {
-  const bad = { ...base, style: "PLAY", end: "ONCE", endMinutes: 7, endPoints: 1 } as unknown as typeof base;
+  const bad = { ...base, style: "PLAY", end: "TIME", endMinutes: 7, endPoints: 1 } as unknown as typeof base;
   assert.equal(withEnd(bad, "TIME").endMinutes, 10);
   assert.equal(withEnd(bad, "POINTS").endPoints, 5000);
 });
 
-test("withStyle PLAY from a Classic game yields a valid Play game and never saves a repeating game", () => {
-  const s = withEnd(withStyle({ ...base, speedBonus: false }, "PLAY"), "POINTS");
-  assert.equal(s.speedBonus, true);
-  assert.equal(s.endPoints, 5000);
-  assert.equal(savesGrades(s), false);
-  assert.equal(savesGrades(withEnd(s, "ONCE")), true);
-});

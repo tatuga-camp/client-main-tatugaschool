@@ -3,7 +3,7 @@ import { savesGrades } from "./liveSetup";
 
 /**
  * What ending the game must ask the teacher (design 6.5). "SUBJECT" below means
- * a game that saves grades (class game that ends once); a repeating game never asks.
+ * a game that saves grades (class game in Classic style); a Play game never asks.
  * At the final screen: 'ask-save' for a SUBJECT game whose scores are not
  * saved (a question was skipped, or the grade write failed), else 'none'.
  * Before it: 'ask-save' for a SUBJECT game with at least one question

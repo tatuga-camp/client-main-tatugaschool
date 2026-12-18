@@ -133,11 +133,7 @@ test("gameStillOpen: a game on its final screen or ended is not still open", () 
   }
 });
 
-function repeatingOf(
-  phase: LiveState["phase"],
-  end: "TIME" | "POINTS",
-  questionIndex = 3,
-): LiveState {
+function playOf(phase: LiveState["phase"], end: "TIME" | "POINTS", questionIndex = 3): LiveState {
   const s = stateOf(phase, "SUBJECT", questionIndex);
   return {
     ...s,
@@ -145,23 +141,17 @@ function repeatingOf(
   };
 }
 
-test("a TIME or POINTS class game is never asked about saving", () => {
+test("a Play class game is never asked about saving", () => {
   for (const end of ["TIME", "POINTS"] as const) {
-    assert.equal(endPrompt(repeatingOf("board", end), 4), "confirm-only");
-    assert.equal(endPrompt(repeatingOf("final", end), 4, finalOf(false, false)), "none");
+    assert.equal(endPrompt(playOf("play", end), 0), "confirm-only");
+    assert.equal(endPrompt(playOf("final", end), 4, finalOf(false, false)), "none");
   }
 });
 
-test("a TIME or POINTS class game never offers Save at final, ended or on reload", () => {
+test("a Play class game never offers Save at final, ended or on reload", () => {
   for (const end of ["TIME", "POINTS"] as const) {
-    assert.equal(canSaveAtFinal(repeatingOf("final", end), finalOf(false, false)), false);
-    assert.equal(canSaveAtFinal(repeatingOf("ended", end), finalOf(false, false), true), false);
-    assert.equal(failedSaveOnLoad(repeatingOf("ended", end)), false);
+    assert.equal(canSaveAtFinal(playOf("final", end), finalOf(false, false)), false);
+    assert.equal(canSaveAtFinal(playOf("ended", end), finalOf(false, false), true), false);
+    assert.equal(failedSaveOnLoad(playOf("ended", end)), false);
   }
-});
-
-test("a Play class game that ends once is still asked about saving", () => {
-  const s = stateOf("board", "SUBJECT", 2);
-  const once = { ...s, settings: { ...s.settings, style: "PLAY" as const, end: "ONCE" as const } };
-  assert.equal(endPrompt(once, 3), "ask-save");
 });

@@ -11,6 +11,7 @@ import {
 } from "../../services/live-quiz";
 import LoadingSpinner from "../common/LoadingSpinner";
 import {
+  ClassicChoices,
   createLiveError,
   CreateLiveError,
   DEFAULT_LIVE_SETTINGS,
@@ -158,11 +159,12 @@ export default function LiveSetupSheet({
   const [settings, setSettings] = useState<LiveSettings>(
     DEFAULT_LIVE_SETTINGS,
   );
-  // The teacher's own Classic speed-bonus choice: Play forces the switch on,
-  // and going back to Classic restores this.
-  const [classicSpeedBonus, setClassicSpeedBonus] = useState(
-    DEFAULT_LIVE_SETTINGS.speedBonus,
-  );
+  // The teacher's own Classic choices: Play forces both switches on, and
+  // going back to Classic restores these.
+  const [classicChoices, setClassicChoices] = useState<ClassicChoices>({
+    speedBonus: DEFAULT_LIVE_SETTINGS.speedBonus,
+    questionOnPhones: DEFAULT_LIVE_SETTINGS.questionOnPhones,
+  });
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<LiveSettings>) =>
     setSettings((s) => ({ ...s, ...patch }));
@@ -320,9 +322,15 @@ export default function LiveSetupSheet({
 
           <Switch
             label={t.questionOnPhones(lang)}
-            hint={t.questionOnPhonesHint(lang)}
+            hint={
+              play ? t.playPhonesHint(lang) : t.questionOnPhonesHint(lang)
+            }
             on={settings.questionOnPhones}
-            onChange={(questionOnPhones) => set({ questionOnPhones })}
+            disabled={play}
+            onChange={(questionOnPhones) => {
+              set({ questionOnPhones });
+              setClassicChoices((c) => ({ ...c, questionOnPhones }));
+            }}
           />
           <Switch
             label={t.speedBonus(lang)}
@@ -333,7 +341,7 @@ export default function LiveSetupSheet({
             disabled={play}
             onChange={(speedBonus) => {
               set({ speedBonus });
-              setClassicSpeedBonus(speedBonus);
+              setClassicChoices((c) => ({ ...c, speedBonus }));
             }}
           />
           <Switch
@@ -370,7 +378,7 @@ export default function LiveSetupSheet({
                 { value: "PLAY", label: t.stylePlay(lang) },
               ]}
               onChange={(style) =>
-                setSettings((s) => withStyle(s, style, classicSpeedBonus))
+                setSettings((s) => withStyle(s, style, classicChoices))
               }
             />
             <p className="mt-2 text-xs text-icon-color/60">
@@ -383,9 +391,8 @@ export default function LiveSetupSheet({
                 </p>
                 <Segmented
                   label={t.howItEnds(lang)}
-                  value={settings.end ?? "ONCE"}
+                  value={settings.end ?? "TIME"}
                   options={[
-                    { value: "ONCE", label: t.endOnce(lang) },
                     { value: "TIME", label: t.endTime(lang) },
                     { value: "POINTS", label: t.endPoints(lang) },
                   ]}
@@ -420,16 +427,8 @@ export default function LiveSetupSheet({
               </div>
             )}
             {note && (
-              <p
-                className={`mt-2 rounded-xl border px-3 py-2 text-xs leading-snug text-icon-color ${
-                  note === "not-saved"
-                    ? "border-warning-color/60 bg-warning-color/20"
-                    : "border-primary-color/20 bg-primary-color/5"
-                }`}
-              >
-                {note === "not-saved"
-                  ? t.notSavedNote(lang)
-                  : t.playGradesNote(lang)}
+              <p className="mt-2 rounded-xl border border-warning-color/60 bg-warning-color/20 px-3 py-2 text-xs leading-snug text-icon-color">
+                {t.notSavedNote(lang)}
               </p>
             )}
           </div>

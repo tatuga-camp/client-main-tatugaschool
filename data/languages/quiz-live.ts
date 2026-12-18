@@ -78,11 +78,10 @@ export const quizLiveLanguage = {
   stylePlayHint: (l: Language) =>
     pick(
       l,
-      "Play: students earn items for right answers and use them on classmates. Pranks change game points only.",
-      "Play: นักเรียนได้ไอเท็มเมื่อตอบถูกติดกัน และใช้แกล้งเพื่อนได้ การแกล้งเปลี่ยนแค่คะแนนเกม",
+      "Play: every student answers at their own speed, earns items for right answers and uses them on classmates. You only watch the scores.",
+      "Play: นักเรียนแต่ละคนตอบตามจังหวะของตัวเอง ได้ไอเท็มเมื่อตอบถูกและใช้แกล้งเพื่อนได้ ครูดูคะแนนได้อย่างเดียว",
     ),
-  howItEnds: (l: Language) => pick(l, "How the game ends", "เกมจบอย่างไร"),
-  endOnce: (l: Language) => pick(l, "Every question once", "ทุกข้อหนึ่งครั้ง"),
+  howItEnds: (l: Language) => pick(l, "Ends by", "เกมจบเมื่อ"),
   endTime: (l: Language) => pick(l, "Time", "เวลา"),
   endPoints: (l: Language) => pick(l, "Points", "คะแนน"),
   minutes: (l: Language, n: number) => pick(l, `${n} min`, `${n} นาที`),
@@ -91,20 +90,20 @@ export const quizLiveLanguage = {
   playSpeedBonusHint: (l: Language) =>
     pick(
       l,
-      "Always on in Play: items and point targets need the 1,000-point scale.",
-      "เปิดเสมอในโหมด Play: ไอเท็มและเป้าคะแนนใช้สเกล 1,000 คะแนน",
+      "Always on in Play: points run on the 1,000-point scale.",
+      "เปิดเสมอในโหมด Play: คะแนนใช้สเกล 1,000 คะแนน",
     ),
-  playGradesNote: (l: Language) =>
+  playPhonesHint: (l: Language) =>
     pick(
       l,
-      "Pranks change game points only. Grades come from the right answers.",
-      "การแกล้งเปลี่ยนแค่คะแนนเกม คะแนนในตารางมาจากคำตอบที่ถูก",
+      "Always on in Play: the question is only on the phones.",
+      "เปิดเสมอในโหมด Play: คำถามอยู่บนมือถือเท่านั้น",
     ),
   notSavedNote: (l: Language) =>
     pick(
       l,
-      "Questions repeat until the target. Scores of this game are not saved to the Grade table.",
-      "คำถามจะวนซ้ำจนถึงเป้าหมาย คะแนนของเกมนี้จะไม่ถูกส่งไปตารางคะแนน",
+      "Students answer at their own speed on their phones. Scores of this game are not saved to the Grade table.",
+      "นักเรียนตอบตามจังหวะของตัวเองบนมือถือ คะแนนของเกมนี้จะไม่ถูกส่งไปตารางคะแนน",
     ),
   selfStudyNote: (l: Language, percent: number) =>
     pick(
@@ -141,7 +140,6 @@ export const quizLiveLanguage = {
   endGame: (l: Language) => pick(l, "End game", "จบเกม"),
   questionOf: (l: Language, n: number, total: number) =>
     pick(l, `Question ${n} of ${total}`, `ข้อ ${n} จาก ${total}`),
-  questionN: (l: Language, n: number) => pick(l, `Question ${n}`, `ข้อ ${n}`),
   firstTo: (l: Language, points: number) =>
     pick(
       l,
@@ -150,7 +148,6 @@ export const quizLiveLanguage = {
     ),
   timeLeft: (l: Language, clock: string) =>
     pick(l, `${clock} left`, `เหลือ ${clock}`),
-  lastRound: (l: Language) => pick(l, "Last round", "รอบสุดท้าย"),
   gradesNotInTable: (l: Language) =>
     pick(
       l,

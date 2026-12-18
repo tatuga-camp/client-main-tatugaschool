@@ -15,7 +15,7 @@ import HostReveal from "../../../../../components/quiz-live/HostReveal";
 import HostStage from "../../../../../components/quiz-live/HostStage";
 import HostWatch from "../../../../../components/quiz-live/HostWatch";
 import { canSaveAtFinal, failedSaveOnLoad } from "../../../../../components/quiz-live/endGame";
-import { repeats, savesGrades } from "../../../../../components/quiz-live/liveSetup";
+import { isPlay, savesGrades } from "../../../../../components/quiz-live/liveSetup";
 import { afterAck, canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
 import PrankBanner from "../../../../../components/quiz-live/PrankBanner";
 import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
@@ -123,7 +123,7 @@ export default function LiveQuizHostPage({
   const gameId = game?.gameId;
   const stateTitle = state?.title;
   const stateAccess = state?.settings.access;
-  const stateRepeats = state ? repeats(state.settings) : false;
+  const statePlay = state ? isPlay(state.settings) : false;
   const stateSaves = state ? savesGrades(state.settings) : false;
   useEffect(() => {
     if (gameId && stateTitle !== undefined && stateAccess) {
@@ -131,10 +131,10 @@ export default function LiveQuizHostPage({
         gameId,
         title: stateTitle,
         access: stateAccess,
-        ...(stateRepeats ? { repeating: true } : {}),
+        ...(statePlay ? { play: true } : {}),
       });
     }
-  }, [assignmentId, gameId, stateTitle, stateAccess, stateRepeats]);
+  }, [assignmentId, gameId, stateTitle, stateAccess, statePlay]);
 
   // Sound: the server's setting, shown at once when the teacher flips it.
   const [soundOn, setSoundOn] = useState(true);
@@ -502,7 +502,7 @@ export default function LiveQuizHostPage({
             title={stored.title}
             final={stored.final}
             access={stored.access}
-            repeating={stored.repeating}
+            play={stored.play}
             subjectId={subjectId}
             assignmentId={assignmentId}
           />
@@ -574,7 +574,7 @@ export default function LiveQuizHostPage({
         <HostIntro
           lang={lang}
           questionNumber={state.questionIndex + 1}
-          questionCount={stateRepeats ? null : state.questionCount}
+          questionCount={state.questionCount}
           paused={paused}
         />
       );
@@ -630,7 +630,7 @@ export default function LiveQuizHostPage({
           title={state.title}
           final={final}
           access={state.settings.access}
-          repeating={stateRepeats}
+          play={statePlay}
           subjectId={subjectId}
           assignmentId={assignmentId}
           onSave={
@@ -670,7 +670,6 @@ export default function LiveQuizHostPage({
         onSkip={skip}
         onResume={() => void pauseOrResume("resume")}
         onEnd={() => void endGame()}
-        clockOffset={offset}
         players={players}
         onKick={askKick}
         overlay={

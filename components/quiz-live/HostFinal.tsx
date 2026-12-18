@@ -11,8 +11,8 @@ type Props = {
   title: string;
   final: LiveFinal | null;
   access: LiveAccess;
-  /** A TIME or POINTS game: its scores never go to the Grade table. */
-  repeating?: boolean;
+  /** A Play game: its scores never go to the Grade table. */
+  play?: boolean;
   subjectId: string;
   assignmentId: string;
   /** Offered for a class game at final whose scores were not saved (design 6.5). */
@@ -75,7 +75,7 @@ export default function HostFinal({
   title,
   final,
   access,
-  repeating = false,
+  play = false,
   subjectId,
   assignmentId,
   onSave,
@@ -126,12 +126,12 @@ export default function HostFinal({
         <p className="rounded-xl bg-white/15 px-4 py-2 text-center font-semibold">
           {access === "PUBLIC"
             ? t.gradesPublic(lang)
-            : repeating
+            : play
               ? t.gradesNotInTable(lang)
               : final.gradesSaved
               ? t.gradesSaved(lang)
               : t.gradesNotSaved(lang)}
-          {access === "SUBJECT" && final.grades && !repeating && (
+          {access === "SUBJECT" && final.grades && !play && (
             <span className="mt-0.5 block text-sm font-normal text-white/80">
               {t.gradeCounts(
                 lang,
@@ -144,7 +144,7 @@ export default function HostFinal({
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-3 pb-2">
-        {onSave && final && !final.gradesSaved && access === "SUBJECT" && !repeating && (
+        {onSave && final && !final.gradesSaved && access === "SUBJECT" && !play && (
           <button
             type="button"
             onClick={onSave}
@@ -154,7 +154,7 @@ export default function HostFinal({
             {saving ? t.savingScores(lang) : t.saveScores(lang)}
           </button>
         )}
-        {final?.gradesSaved && access === "SUBJECT" && !repeating && (
+        {final?.gradesSaved && access === "SUBJECT" && !play && (
           <Link
             href={`/subject/${subjectId}?menu=Grade`}
             className="rounded-2xl border-b-4 border-icon-color/25 bg-warning-color px-6 py-3 font-bold text-icon-color"
