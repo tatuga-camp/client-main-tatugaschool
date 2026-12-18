@@ -15,6 +15,11 @@ export function nextBanner(
   return afterId(queue, shownId)[0] ?? null;
 }
 
+/** Items exist only while a Play game is at play: the banner is mounted only then. */
+export function showsBanners(phase: LivePhase): boolean {
+  return phase === "play";
+}
+
 /** How long one banner stays: 3 s, 1.5 s when more than 3 wait behind it. */
 export function bannerMs(waiting: number): number {
   return waiting > 3 ? 1500 : 3000;
@@ -26,15 +31,25 @@ export function latestPranks(items: LiveItemEvent[], n = 5): LiveItemEvent[] {
 }
 
 /**
- * Banners still waiting are dropped when a question opens (and at the end).
- * Play has no questions on the teacher's screen, so they all show there.
+ * `list` with the `incoming` events it does not hold yet (same id), in the
+ * order they happened (`at`; a tie keeps the order they came in), newest
+ * last, at most `max`.
  */
-export function dropsOn(phase: LivePhase): boolean {
-  return (
-    phase === "watch" ||
-    phase === "open" ||
-    phase === "closed" ||
-    phase === "final" ||
-    phase === "ended"
-  );
+export function addItems(
+  list: LiveItemEvent[],
+  incoming: LiveItemEvent[],
+  max: number,
+): LiveItemEvent[] {
+  const ids = new Set(list.map((e) => e.id));
+  const fresh = incoming.filter((e) => {
+    if (ids.has(e.id)) return false;
+    ids.add(e.id);
+    return true;
+  });
+  if (fresh.length === 0) return list;
+  return [...list, ...fresh]
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => a.e.at - b.e.at || a.i - b.i)
+    .map(({ e }) => e)
+    .slice(-max);
 }

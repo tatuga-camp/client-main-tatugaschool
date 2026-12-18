@@ -2,16 +2,18 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
 import { quizLiveLanguage as t } from "../../data/languages";
 import type { Language } from "../../interfaces";
-import type { LiveItemEvent, LivePhase } from "../../interfaces/LiveQuiz";
+import type { LiveItemEvent } from "../../interfaces/LiveQuiz";
 import { ITEM_STYLE } from "./itemStyle";
 import LiveAvatar from "./LiveAvatar";
-import { afterId, bannerMs, dropsOn, nextBanner } from "./prankQueue";
+import { afterId, bannerMs, nextBanner } from "./prankQueue";
 
 type Props = {
   lang: Language;
-  /** Item events from useLiveQuizHost: newest last, at most 20. */
+  /**
+   * Item events heard live (useLiveQuizHost's `banners`): newest last, at
+   * most 20. The ones a reload brings back are not in it: no banner replays.
+   */
   items: LiveItemEvent[];
-  phase: LivePhase;
   /** Called once as each banner appears (play the sound here). */
   onShow?: (event: LiveItemEvent) => void;
 };
@@ -27,34 +29,29 @@ export function prankDetail(lang: Language, event: LiveItemEvent): string {
 }
 
 /**
- * One banner per item use, over the Play scene's score list. Banners queue;
- * the ones still waiting are dropped at the end (see dropsOn).
+ * One banner per item use, over the Play scene's score list. Banners queue.
+ * Mounted only while a Play game is at play (items exist only there), so
+ * the ones still waiting go with it at the end.
  */
-export default function PrankBanner({ lang, items, phase, onShow }: Props) {
+export default function PrankBanner({ lang, items, onShow }: Props) {
   const reduceMotion = useReducedMotion();
   const [current, setCurrent] = useState<LiveItemEvent | null>(null);
-  // The last banner shown or dropped: only newer events are still to show.
-  const [doneId, setDoneId] = useState<string | null>(null);
+  // The last banner shown: only newer events are still to show. Mounted
+  // again (the scene came back), it starts after what is already there.
+  const [doneId, setDoneId] = useState<string | null>(() =>
+    items.length ? items[items.length - 1].id : null,
+  );
   const onShowRef = useRef(onShow);
   onShowRef.current = onShow;
-  const dropping = dropsOn(phase);
-  const lastItemId = items.length ? items[items.length - 1].id : null;
-
-  useEffect(() => {
-    if (!dropping) return;
-    setCurrent(null);
-    if (lastItemId !== null) setDoneId(lastItemId);
-  }, [dropping, lastItemId]);
-
   const waiting = afterId(items, doneId).length;
   useEffect(() => {
-    if (dropping || current) return;
+    if (current) return;
     const next = nextBanner(items, doneId);
     if (!next) return;
     setCurrent(next);
     setDoneId(next.id);
     onShowRef.current?.(next);
-  }, [dropping, current, items, doneId]);
+  }, [current, items, doneId]);
 
   const currentId = current?.id ?? null;
   const waitingMs = bannerMs(waiting);

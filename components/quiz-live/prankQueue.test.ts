@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { LiveItemEvent, LivePhase } from "../../interfaces/LiveQuiz";
-import { bannerMs, dropsOn, latestPranks, nextBanner, afterId } from "./prankQueue";
+import { addItems, bannerMs, latestPranks, nextBanner, afterId, showsBanners } from "./prankQueue";
 
-function ev(id: string): LiveItemEvent {
+function ev(id: string, at = 0): LiveItemEvent {
   const party = { playerId: "p", name: "N", photo: "", before: 0, after: 0 };
-  return { id, kind: "steal", by: party, to: party, amount: 200, at: 0 };
+  return { id, kind: "steal", by: party, to: party, amount: 200, at };
 }
 
 test("nextBanner: the first event when nothing has been shown", () => {
@@ -39,11 +39,21 @@ test("bannerMs: 3 s, or 1.5 s when more than 3 wait", () => {
   assert.equal(bannerMs(19), 1500);
 });
 
-test("dropsOn: banners are dropped when a question opens and at the end, never during play", () => {
-  const drop: LivePhase[] = ["watch", "open", "closed", "final", "ended"];
-  const keep: LivePhase[] = ["lobby", "intro", "reveal", "board", "play"];
-  for (const p of drop) assert.equal(dropsOn(p), true, p);
-  for (const p of keep) assert.equal(dropsOn(p), false, p);
+test("showsBanners: only a Play game at play has a banner; no Classic scene does", () => {
+  const classic: LivePhase[] = ["lobby", "intro", "watch", "open", "closed", "reveal", "board", "final", "ended"];
+  for (const p of classic) assert.equal(showsBanners(p), false, p);
+  assert.equal(showsBanners("play"), true);
+});
+
+test("addItems: new ids only, in the order they happened, at most max", () => {
+  const live = [ev("c", 30)];
+  // A reload's older events go before the live one already shown.
+  const merged = addItems(live, [ev("a", 10), ev("b", 20), ev("c", 30)], 20);
+  assert.deepEqual(merged.map((e) => e.id), ["a", "b", "c"]);
+  assert.equal(addItems(merged, [ev("b", 20)], 20), merged, "nothing new: the same list");
+  assert.deepEqual(addItems([ev("a", 5)], [ev("b", 5)], 20).map((e) => e.id), ["a", "b"], "a tie keeps arrival order");
+  assert.deepEqual(addItems([ev("a", 1), ev("b", 2)], [ev("c", 3)], 2).map((e) => e.id), ["b", "c"]);
+  assert.deepEqual(addItems([], [ev("x", 1), ev("x", 1)], 20).map((e) => e.id), ["x"]);
 });
 
 test("latestPranks: the last 5, newest first", () => {

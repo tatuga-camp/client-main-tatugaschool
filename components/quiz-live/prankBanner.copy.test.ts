@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { quizLiveLanguage as t } from "../../data/languages";
-import { afterId, bannerMs, dropsOn, nextBanner } from "./prankQueue";
+import { afterId, bannerMs, nextBanner } from "./prankQueue";
 import type { LiveItemEvent } from "../../interfaces/LiveQuiz";
 import { prankDetail } from "./PrankBanner";
 
@@ -43,7 +43,7 @@ const ev = (id: string): LiveItemEvent => {
   return { id, kind: "swap", by: p, to: p, amount: 0, at: 0 };
 };
 
-test("queue drain: 5 waiting go 1.5 s each, then the last ones 3 s; drop skips all", () => {
+test("queue drain: 5 waiting go 1.5 s each, then the last ones 3 s", () => {
   const q = ["a", "b", "c", "d", "e", "f"].map(ev);
   let shown: string | null = null;
   const ms: number[] = [];
@@ -52,8 +52,6 @@ test("queue drain: 5 waiting go 1.5 s each, then the last ones 3 s; drop skips a
     ms.push(bannerMs(afterId(q, shown).length));
   }
   assert.deepEqual(ms, [1500, 1500, 3000, 3000, 3000, 3000]);
-  // a drop marks the newest as done: nothing is left to show afterwards
+  // the newest shown: nothing is left to show afterwards
   assert.equal(nextBanner(q, "f"), null);
-  assert.equal(dropsOn("reveal"), false);
-  assert.equal(dropsOn("intro"), false);
 });

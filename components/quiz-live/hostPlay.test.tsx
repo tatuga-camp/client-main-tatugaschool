@@ -39,7 +39,6 @@ test("HostPlay, TIME: the countdown, every row best first, no question", () => {
       endPoints={null}
       clockLabel="06:12"
       scores={scores([row(1, 3200), row(2, 2100), row(3, 900)])}
-      playerCount={3}
       items={[]}
     />,
   );
@@ -59,7 +58,6 @@ test("HostPlay, POINTS: the target and a bar per row filling towards it", () => 
       endPoints={5000}
       clockLabel={null}
       scores={scores([row(1, 2500), row(2, 0)])}
-      playerCount={2}
       items={[]}
     />,
   );
@@ -77,7 +75,6 @@ test("HostPlay: '+ N more' when more players than rows", () => {
       endPoints={null}
       clockLabel="10:00"
       scores={scores(rows, 42)}
-      playerCount={42}
       items={[]}
     />,
   );
@@ -92,11 +89,30 @@ test("HostPlay: before the first score list, the waiting line", () => {
       endPoints={null}
       clockLabel="10:00"
       scores={null}
-      playerCount={4}
       items={[]}
     />,
   );
   assert.ok(html.includes(t.playScoresWaiting("th")));
+  // Nothing about players "more" than an empty list before it arrives.
+  assert.ok(!html.includes(t.playMore("th", 4)));
+  assert.ok(!/\+ \d|และอีก/.test(html));
+});
+
+test("HostPlay: right after Start the list shows every player at 0, with no '+ N more'", () => {
+  const html = renderToStaticMarkup(
+    <HostPlay
+      lang="en"
+      end="TIME"
+      endPoints={null}
+      clockLabel="10:00"
+      scores={scores([row(1, 0), row(2, 0), row(3, 0)])}
+      items={[]}
+    />,
+  );
+  const names = [...html.matchAll(/Player (\d)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(names)], ["1", "2", "3"]);
+  assert.ok(!html.includes(t.playScoresWaiting("en")));
+  assert.ok(!html.includes("more"));
 });
 
 test("HostPlay: the latest pranks, newest first, at most 5", () => {
@@ -108,7 +124,6 @@ test("HostPlay: the latest pranks, newest first, at most 5", () => {
       endPoints={null}
       clockLabel="10:00"
       scores={scores([row(1, 10)])}
-      playerCount={1}
       items={items}
     />,
   );
@@ -126,7 +141,6 @@ test("HostPlay: no pranks yet says so", () => {
       endPoints={null}
       clockLabel="10:00"
       scores={null}
-      playerCount={0}
       items={[]}
     />,
   );
@@ -141,7 +155,6 @@ test("HostPlay sorts rows by place even when the list arrives out of order", () 
       endPoints={null}
       clockLabel="05:00"
       scores={scores([row(3, 10), row(1, 300), row(2, 200)])}
-      playerCount={3}
       items={[]}
     />,
   );
@@ -159,7 +172,6 @@ test("HostPlay: the last minute turns the clock yellow, otherwise not", () => {
         clockLabel="00:30"
         clockUrgent={urgent}
         scores={null}
-        playerCount={0}
         items={[]}
       />,
     );
@@ -170,12 +182,12 @@ test("HostPlay: the last minute turns the clock yellow, otherwise not", () => {
 test("HostPlay: a TIME game without a clock label, and a POINTS game without a target, still render", () => {
   const a = renderToStaticMarkup(
     <HostPlay lang="en" end="TIME" endPoints={null} clockLabel={null}
-      scores={scores([row(1, 5)])} playerCount={1} items={[]} />,
+      scores={scores([row(1, 5)])} items={[]} />,
   );
   assert.ok(!a.includes('role="timer"'));
   const b = renderToStaticMarkup(
     <HostPlay lang="en" end="POINTS" endPoints={null} clockLabel={null}
-      scores={scores([row(1, 5)])} playerCount={1} items={[]} />,
+      scores={scores([row(1, 5)])} items={[]} />,
   );
   assert.ok(!b.includes('role="progressbar"'));
   assert.ok(b.includes("Player 1"));
@@ -184,7 +196,7 @@ test("HostPlay: a TIME game without a clock label, and a POINTS game without a t
 test("HostPlay: '+ N more' uses the score list's player count over the page's", () => {
   const html = renderToStaticMarkup(
     <HostPlay lang="en" end="TIME" endPoints={null} clockLabel="01:00"
-      scores={scores([row(1, 5)], 8)} playerCount={2} items={[]} />,
+      scores={scores([row(1, 5)], 8)} items={[]} />,
   );
   assert.ok(html.includes(t.playMore("en", 7)));
 });

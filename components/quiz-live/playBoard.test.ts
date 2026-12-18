@@ -41,9 +41,14 @@ test("barPercent: null without a points target", () => {
 });
 
 test("moreCount: players not in the list, never negative", () => {
-  assert.equal(moreCount(42, 30), 12);
-  assert.equal(moreCount(30, 30), 0);
-  assert.equal(moreCount(3, 5), 0);
+  const list = (shown: number, playerCount: number) => ({ top: new Array(shown).fill(null), playerCount });
+  assert.equal(moreCount(list(30, 42)), 12);
+  assert.equal(moreCount(list(30, 30)), 0);
+  assert.equal(moreCount(list(5, 3)), 0);
+});
+
+test("moreCount: nothing before the first score list arrives", () => {
+  assert.equal(moreCount(null), 0);
 });
 
 test("shouldSendTimeUp: only at 0, then every 2 s", () => {

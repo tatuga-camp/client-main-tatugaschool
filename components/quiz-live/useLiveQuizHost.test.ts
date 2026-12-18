@@ -455,6 +455,31 @@ test("item events are kept newest last, without duplicates, at most 20", () => {
   h.unmount();
 });
 
+function itemAt(id: string, at: number) {
+  return { ...itemEvent(id), at };
+}
+
+test("a reload's items message fills the list in order but no banner; live items do both", () => {
+  const h = renderHook(() => useLiveQuizHost("T1"));
+  const s = sockets[0];
+  s.serverConnect();
+  s.fire("item", itemAt("live", 50));
+  s.fire("items", { events: [itemAt("old1", 10), itemAt("old2", 20), itemAt("live", 50)] });
+  assert.deepEqual(h.result.current.items.map((e) => e.id), ["old1", "old2", "live"]);
+  assert.deepEqual(h.result.current.banners.map((e) => e.id), ["live"]);
+  // A reconnect sends them again: nothing doubles.
+  s.fire("items", { events: [itemAt("old1", 10), itemAt("old2", 20)] });
+  assert.equal(h.result.current.items.length, 3);
+  s.fire("item", itemAt("new", 60));
+  assert.deepEqual(h.result.current.items.map((e) => e.id), ["old1", "old2", "live", "new"]);
+  assert.deepEqual(h.result.current.banners.map((e) => e.id), ["live", "new"]);
+  // A malformed message changes nothing.
+  s.fire("items", { events: null });
+  s.fire("items", null);
+  assert.equal(h.result.current.items.length, 4);
+  h.unmount();
+});
+
 test("items start again with a new ticket", () => {
   let ticket = "T1";
   const h = renderHook(() => useLiveQuizHost(ticket));
@@ -463,6 +488,7 @@ test("items start again with a new ticket", () => {
   ticket = "T2";
   rerender?.();
   assert.deepEqual(h.result.current.items, []);
+  assert.deepEqual(h.result.current.banners, []);
   h.unmount();
 });
 

@@ -5,6 +5,7 @@ import type {
   HostAction,
   LiveFinal,
   LiveItemEvent,
+  LiveItems,
   LivePlayer,
   LiveReveal,
   LiveScores,
@@ -13,6 +14,7 @@ import type {
 } from "../../interfaces/LiveQuiz";
 import { hostActionMsg } from "./hostAction";
 import { clockOffset } from "./liveClock";
+import { addItems } from "./prankQueue";
 
 type Status = "connecting" | "live" | "reconnecting" | "gone";
 
@@ -29,7 +31,7 @@ export const SERVER_DROP_RETRY_MS = 1000;
 /** Handshake failures before the first connect, before the host gives up. */
 export const MAX_FIRST_CONNECT_ERRORS = 5;
 
-/** Item events kept for the prank banners. */
+/** Item events kept for the prank banners and the latest-pranks list. */
 export const MAX_ITEM_EVENTS = 20;
 
 /** The live-quiz namespace URL; a trailing slash in the base would make it `//live-quiz`. */
@@ -43,8 +45,14 @@ export function useLiveQuizHost(ticket: string | null): {
   players: LivePlayer[];
   reveal: LiveReveal | null;
   final: LiveFinal | null;
-  /** Item uses seen, newest last, at most MAX_ITEM_EVENTS, no duplicate ids. */
+  /**
+   * Item uses seen, newest last, at most MAX_ITEM_EVENTS, no duplicate ids:
+   * live ones and those a (re)connect at play brings back (the `items`
+   * message). For the latest-pranks list.
+   */
   items: LiveItemEvent[];
+  /** Only the item uses heard live (`item`), for the banners and their sound. */
+  banners: LiveItemEvent[];
   /** Play: the live score list (best 30), null until the server sends one. */
   scores: LiveScores | null;
   offset: number;
@@ -61,6 +69,7 @@ export function useLiveQuizHost(ticket: string | null): {
   const [reveal, setReveal] = useState<LiveReveal | null>(null);
   const [final, setFinal] = useState<LiveFinal | null>(null);
   const [items, setItems] = useState<LiveItemEvent[]>([]);
+  const [banners, setBanners] = useState<LiveItemEvent[]>([]);
   const [scores, setScores] = useState<LiveScores | null>(null);
   const [offset, setOffset] = useState(0);
   const socketRef = useRef<Socket | null>(null);
@@ -69,6 +78,7 @@ export function useLiveQuizHost(ticket: string | null): {
     if (!ticket) return;
     setStatus("connecting");
     setItems([]);
+    setBanners([]);
     setScores(null);
     const socket = io(liveSocketUrl(process.env.NEXT_PUBLIC_SERVER_URL), {
       transports: ["websocket"],
@@ -141,13 +151,20 @@ export function useLiveQuizHost(ticket: string | null): {
       lastScoresAt = next.serverNow;
       setScores(next);
     });
-    socket.on("item", (e: LiveItemEvent) =>
-      setItems((list) =>
+    socket.on("item", (e: LiveItemEvent) => {
+      setItems((list) => addItems(list, [e], MAX_ITEM_EVENTS));
+      setBanners((list) =>
         list.some((x) => x.id === e.id)
           ? list
           : [...list, e].slice(-MAX_ITEM_EVENTS),
-      ),
-    );
+      );
+    });
+    // Sent on connect at play (a reload): the latest pranks, oldest first,
+    // for the list only. They already happened: no banner, no sound.
+    socket.on("items", (backlog: LiveItems) => {
+      if (!Array.isArray(backlog?.events)) return;
+      setItems((list) => addItems(list, backlog.events, MAX_ITEM_EVENTS));
+    });
 
     return () => {
       if (retryTimer !== null) clearTimeout(retryTimer);
@@ -197,6 +214,7 @@ export function useLiveQuizHost(ticket: string | null): {
     reveal,
     final,
     items,
+    banners,
     scores,
     offset,
     act,

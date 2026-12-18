@@ -1,4 +1,5 @@
 /** Pure helpers for the teacher's Play scene (live score list and countdown). */
+import type { LiveScores } from "../../interfaces/LiveQuiz";
 
 /** How often the page sends `play:time` again while the phase has not moved. */
 export const TIME_UP_RESEND_MS = 2000;
@@ -30,9 +31,13 @@ export function barPercent(
   return Math.min(100, Math.max(0, (score / endPoints) * 100));
 }
 
-/** Players not in the list ("+ N more"). */
-export function moreCount(playerCount: number, shown: number): number {
-  return Math.max(0, playerCount - shown);
+/**
+ * Players not in the list ("+ N more"). 0 before the first score list: the
+ * scene shows its waiting line then, not a count under an empty list.
+ */
+export function moreCount(scores: Pick<LiveScores, "top" | "playerCount"> | null): number {
+  if (!scores) return 0;
+  return Math.max(0, scores.playerCount - scores.top.length);
 }
 
 /** Send `play:time` once the countdown is at 0, then again every 2 s. */

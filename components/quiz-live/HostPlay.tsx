@@ -20,8 +20,6 @@ type Props = {
   clockUrgent?: boolean;
   /** From the `scores` event; null until the first one arrives. */
   scores: LiveScores | null;
-  /** Fallback for "+ N more" before the first score list. */
-  playerCount: number;
   /** Item events from useLiveQuizHost, newest last. */
   items: LiveItemEvent[];
 };
@@ -38,12 +36,11 @@ export default function HostPlay({
   clockLabel,
   clockUrgent = false,
   scores,
-  playerCount,
   items,
 }: Props) {
   const reduceMotion = useReducedMotion();
   const rows = scores ? [...scores.top].sort((a, b) => a.place - b.place) : [];
-  const more = moreCount(scores?.playerCount ?? playerCount, rows.length);
+  const more = moreCount(scores);
   const target = end === "POINTS" ? endPoints ?? null : null;
   const pranks = latestPranks(items);
 

@@ -19,6 +19,7 @@ import { canSaveAtFinal, failedSaveOnLoad } from "../../../../../components/quiz
 import { isPlay, savesGrades } from "../../../../../components/quiz-live/liveSetup";
 import { afterAck, canSendNext, canSkip } from "../../../../../components/quiz-live/hostAction";
 import PrankBanner from "../../../../../components/quiz-live/PrankBanner";
+import { showsBanners } from "../../../../../components/quiz-live/prankQueue";
 import { countdown, shouldSendTimeUp } from "../../../../../components/quiz-live/playBoard";
 import KickConfirm from "../../../../../components/quiz-live/KickConfirm";
 import {
@@ -126,6 +127,7 @@ export default function LiveQuizHostPage({
     reveal,
     final,
     items,
+    banners,
     scores,
     offset,
     act,
@@ -668,7 +670,6 @@ export default function LiveQuizHostPage({
           clockLabel={playClock?.label ?? null}
           clockUrgent={playClock !== null && playClock.msLeft <= 60_000}
           scores={scores}
-          playerCount={state.playerCount}
           items={items}
         />
       );
@@ -724,12 +725,14 @@ export default function LiveQuizHostPage({
         players={players}
         onKick={askKick}
         overlay={
-          <PrankBanner
-            lang={lang}
-            items={items}
-            phase={state.phase}
-            onShow={() => sfx.play("prank")}
-          />
+          // Items exist only in a Play game at play: no banner over Classic scenes.
+          showsBanners(state.phase) ? (
+            <PrankBanner
+              lang={lang}
+              items={banners}
+              onShow={() => sfx.play("prank")}
+            />
+          ) : undefined
         }
       >
         {scene}

@@ -28,8 +28,8 @@ export type LiveState = {
   openedAt: number | null; deadlineAt: number | null; serverNow: number;   // epoch ms
   playerCount: number; answeredCount: number; paused: boolean; hostConnected: boolean;
   waitingCount: number;             // connected players (not removed) with no answer to the current question yet
-  endsAt?: number | null;           // the time target as epoch ms once a TIME game has started, else null
   seq: number;                      // grows with every phase move or meta change; drop a state whose seq is lower than the last one shown
+  endsAt?: number | null;           // Play only: the time target (epoch ms) once a TIME game has started, else null; absent in Classic
 };
 export type LiveStanding = { playerId: string; name: string; photo: string; gameScore: number; place: number; placeChange: number };
 export type LiveReveal = {
@@ -37,18 +37,18 @@ export type LiveReveal = {
   choiceCounts: number[]; top: LiveStanding[];        // top 5
 };
 export type LiveLast = { questionIndex: number; correct: boolean; fraction: number; gamePoints: number; basePoints: number; speedPoints: number };
-export type LiveItemKind = 'meme' | 'swap' | 'steal';
 /**
  * nextName/gapToNext: for place 2 and below, the player just above and how far
  * behind them; for the leader, the player just below and how far ahead of them.
  * The gap is never negative; both are null only when nobody else is playing.
  */
-/** item: holds an item. round: questions finished so far (Play). Both absent in Classic. */
 export type LiveYou = {
   playerId: string; name: string; photo: string; gameScore: number; place: number;
   gapToNext: number | null; nextName: string | null; last: LiveLast | null; answeredCurrent: boolean;
+  /** item: holds an item. round: questions finished so far (Play). Both absent in Classic. */
   item?: boolean; round?: number;
 };
+export type LiveItemKind = 'meme' | 'swap' | 'steal';
 export type LivePlayTurn = {
   round: number; question: LiveQuestion;      // texts always included
   openedAt: number; deadlineAt: number; serverNow: number;   // epoch ms
@@ -69,6 +69,8 @@ export type LiveTargetsAck = { ok: true; targets: LiveTarget[] } | { ok: false }
 export type LiveItemUse = { kind: LiveItemKind; targetId: string };
 export type LiveItemParty = { playerId: string; name: string; photo: string; before: number; after: number };
 export type LiveItemEvent = { id: string; kind: LiveItemKind; by: LiveItemParty; to: LiveItemParty; amount: number; at: number };
+/** Sent to a teacher's screen that connects while a Play game is at play: the latest item events (at most 20), oldest first, for its "latest pranks" list only (no banners, no sounds). */
+export type LiveItems = { events: LiveItemEvent[] };
 export type LiveItemAck = { ok: true; event: LiveItemEvent; you: LiveYou } | { ok: false; reason: 'none' | 'phase' | 'target' | 'shielded' | 'kind' | 'busy' };
 /** A class game's grade write: written = scores saved, kept = a better score was already there, notGraded = no grade (no work record, not assigned, or a teacher override). */
 export type LiveGradeCounts = { written: number; kept: number; notGraded: number };
