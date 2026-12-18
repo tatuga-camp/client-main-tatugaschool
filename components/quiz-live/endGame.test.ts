@@ -155,3 +155,11 @@ test("a Play class game never offers Save at final, ended or on reload", () => {
     assert.equal(failedSaveOnLoad(playOf("ended", end)), false);
   }
 });
+
+test("a Play game at play asks only to confirm, for class and public games", () => {
+  const s = playOf("play", "TIME", -1);
+  assert.equal(endPrompt(s, 0), "confirm-only");
+  const pub = { ...s, settings: { ...s.settings, access: "PUBLIC" as const } };
+  assert.equal(endPrompt(pub, 0), "confirm-only");
+  assert.equal(gameStillOpen(s), true);
+});

@@ -77,3 +77,10 @@ test("HostStage shows Resume instead of Pause while paused", () => {
   assert.ok(has(html, t.resume("en")));
   assert.ok(!has(html, t.pause("en")));
 });
+
+test("HostStage shows no target pill on a Classic scene, even with stale end settings", () => {
+  const s = state("open");
+  const html = render({ ...s, settings: { ...s.settings, end: "POINTS", endPoints: 5000 } as LiveState["settings"] });
+  assert.ok(!html.includes(t.firstTo("en", 5000)));
+  assert.ok(!html.includes("left"));
+});

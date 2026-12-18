@@ -194,3 +194,37 @@ test("withEnd replaces an invalid stored target with the default", () => {
   assert.equal(withEnd(bad, "POINTS").endPoints, 5000);
 });
 
+
+test("Classic -> Play -> Classic -> Play: end fields start fresh and Classic never carries them", () => {
+  const classic = { speedBonus: false, questionOnPhones: false };
+  const c0 = { ...base, ...classic };
+  const p1 = withEnd(withStyle(c0, "PLAY", classic), "POINTS");
+  const pts = withStyle({ ...p1, endPoints: 10000 }, "PLAY", classic);
+  assert.equal(pts.end, "POINTS");
+  const c1 = withStyle(p1, "CLASSIC", classic);
+  assert.deepEqual(
+    [c1.end, c1.endMinutes, c1.endPoints],
+    [null, null, null],
+  );
+  const p2 = withStyle(c1, "PLAY", classic);
+  assert.deepEqual([p2.end, p2.endMinutes, p2.endPoints], ["TIME", 10, null]);
+  // the JSON sent to the server for a Classic game has no stray end value
+  assert.equal(JSON.parse(JSON.stringify(c1)).end, null);
+});
+
+test("withEnd TIME keeps one of the allowed minutes and never a points value", () => {
+  for (const m of LIVE_END_MINUTES) {
+    const s = withEnd({ ...withStyle(base, "PLAY"), endMinutes: m }, "TIME");
+    assert.equal(s.endMinutes, m);
+    assert.equal(s.endPoints, null);
+  }
+  for (const p of LIVE_END_POINTS) {
+    const s = withEnd({ ...withStyle(base, "PLAY"), endPoints: p }, "POINTS");
+    assert.equal(s.endPoints, p);
+    assert.equal(s.endMinutes, null);
+  }
+});
+
+test("a public Play game does not save grades either", () => {
+  assert.equal(savesGrades({ ...base, access: "PUBLIC", style: "PLAY", end: "TIME", endMinutes: 10 }), false);
+});
