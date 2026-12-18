@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_LIVE_SETTINGS,
   hiddenByLive,
+  LIVE_END_MINUTES,
+  LIVE_END_POINTS,
   playLiveBlock,
+  repeats,
+  savesGrades,
+  setupNote,
+  withEnd,
+  withStyle,
 } from "./liveSetup";
 import type { QuizSettings } from "../../interfaces/Quiz";
 
@@ -79,4 +86,85 @@ test("createLiveError maps the server's create refusals and nothing else", async
   assert.equal(createLiveError({ statusCode: 403, message: "Forbidden" }), null);
   assert.equal(createLiveError({ statusCode: 500, message: "Internal server error" }), null);
   assert.equal(createLiveError(undefined), null);
+});
+
+const base = DEFAULT_LIVE_SETTINGS;
+
+test("end choices", () => {
+  assert.deepEqual(LIVE_END_MINUTES, [5, 10, 15, 20]);
+  assert.deepEqual(LIVE_END_POINTS, [3000, 5000, 10000]);
+});
+
+test("savesGrades: class game that ends once, in both styles", () => {
+  assert.equal(savesGrades(base), true);
+  assert.equal(savesGrades({ ...base, end: "ONCE" }), true);
+  assert.equal(savesGrades({ ...base, style: "PLAY", end: "ONCE" }), true);
+  assert.equal(savesGrades({ ...base, style: "PLAY", end: "TIME", endMinutes: 10 }), false);
+  assert.equal(savesGrades({ ...base, style: "PLAY", end: "POINTS", endPoints: 5000 }), false);
+  assert.equal(savesGrades({ ...base, access: "PUBLIC" }), false);
+});
+
+test("repeats is true for TIME and POINTS only", () => {
+  assert.equal(repeats(base), false);
+  assert.equal(repeats({ ...base, end: "ONCE" }), false);
+  assert.equal(repeats({ ...base, end: "TIME" }), true);
+  assert.equal(repeats({ ...base, end: "POINTS" }), true);
+});
+
+test("withStyle PLAY forces the speed bonus and ONCE", () => {
+  const s = withStyle({ ...base, speedBonus: false }, "PLAY");
+  assert.equal(s.style, "PLAY");
+  assert.equal(s.speedBonus, true);
+  assert.equal(s.end, "ONCE");
+  assert.equal(s.endMinutes, null);
+  assert.equal(s.endPoints, null);
+});
+
+test("withStyle CLASSIC resets the end and clears targets", () => {
+  const play = withEnd(withStyle(base, "PLAY"), "TIME");
+  const s = withStyle(play, "CLASSIC");
+  assert.equal(s.style, "CLASSIC");
+  assert.equal(s.end, "ONCE");
+  assert.equal(s.endMinutes, null);
+  assert.equal(s.endPoints, null);
+});
+
+test("withStyle PLAY keeps a chosen end", () => {
+  const s = withStyle({ ...base, style: "PLAY", end: "POINTS", endPoints: 10000 }, "PLAY");
+  assert.equal(s.end, "POINTS");
+  assert.equal(s.endPoints, 10000);
+});
+
+test("withEnd uses the defaults and nulls the other field", () => {
+  const play = withStyle(base, "PLAY");
+  const time = withEnd(play, "TIME");
+  assert.equal(time.end, "TIME");
+  assert.equal(time.endMinutes, 10);
+  assert.equal(time.endPoints, null);
+  const pts = withEnd(time, "POINTS");
+  assert.equal(pts.endPoints, 5000);
+  assert.equal(pts.endMinutes, null);
+  const once = withEnd(pts, "ONCE");
+  assert.equal(once.endMinutes, null);
+  assert.equal(once.endPoints, null);
+});
+
+test("withEnd keeps a valid earlier choice", () => {
+  const s = withEnd({ ...base, style: "PLAY", end: "ONCE", endMinutes: 20 }, "TIME");
+  assert.equal(s.endMinutes, 20);
+});
+
+test("withEnd does nothing to a Classic game", () => {
+  const s = withEnd(base, "TIME");
+  assert.equal(s.end, "ONCE");
+  assert.equal(s.endMinutes, null);
+});
+
+test("setupNote", () => {
+  assert.equal(setupNote(base), null);
+  assert.equal(setupNote({ ...base, style: "PLAY", end: "ONCE" }), "play-grades");
+  assert.equal(setupNote({ ...base, style: "PLAY", end: "TIME", endMinutes: 5 }), "not-saved");
+  assert.equal(setupNote({ ...base, style: "PLAY", end: "POINTS", endPoints: 3000 }), "not-saved");
+  // Play, once, in a public game: scores are not saved anyway, no grade promise.
+  assert.equal(setupNote({ ...base, access: "PUBLIC", style: "PLAY", end: "ONCE" }), null);
 });

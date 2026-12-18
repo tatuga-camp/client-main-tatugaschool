@@ -75,6 +75,37 @@ export const quizLiveLanguage = {
       "Classic: every question once. Scores of a class game can go to the Grade table.",
       "คลาสสิก: ทุกข้อเล่นหนึ่งครั้ง คะแนนของเกมในห้องส่งไปตารางคะแนนได้",
     ),
+  stylePlayHint: (l: Language) =>
+    pick(
+      l,
+      "Play: students earn items for right answers and use them on classmates. Pranks change game points only.",
+      "Play: นักเรียนได้ไอเท็มเมื่อตอบถูกติดกัน และใช้แกล้งเพื่อนได้ การแกล้งเปลี่ยนแค่คะแนนเกม",
+    ),
+  howItEnds: (l: Language) => pick(l, "How the game ends", "เกมจบอย่างไร"),
+  endOnce: (l: Language) => pick(l, "Every question once", "ทุกข้อหนึ่งครั้ง"),
+  endTime: (l: Language) => pick(l, "Time", "เวลา"),
+  endPoints: (l: Language) => pick(l, "Points", "คะแนน"),
+  minutes: (l: Language, n: number) => pick(l, `${n} min`, `${n} นาที`),
+  pointsChoice: (l: Language, n: number) =>
+    pick(l, `${n.toLocaleString("en-US")} points`, `${n.toLocaleString("en-US")} คะแนน`),
+  playSpeedBonusHint: (l: Language) =>
+    pick(
+      l,
+      "Always on in Play: items and point targets need the 1,000-point scale.",
+      "เปิดเสมอในโหมด Play: ไอเท็มและเป้าคะแนนใช้สเกล 1,000 คะแนน",
+    ),
+  playGradesNote: (l: Language) =>
+    pick(
+      l,
+      "Pranks change game points only. Grades come from the right answers.",
+      "การแกล้งเปลี่ยนแค่คะแนนเกม คะแนนในตารางมาจากคำตอบที่ถูก",
+    ),
+  notSavedNote: (l: Language) =>
+    pick(
+      l,
+      "Questions repeat until the target. Scores of this game are not saved to the Grade table.",
+      "คำถามจะวนซ้ำจนถึงเป้าหมาย คะแนนของเกมนี้จะไม่ถูกส่งไปตารางคะแนน",
+    ),
   selfStudyNote: (l: Language, percent: number) =>
     pick(
       l,

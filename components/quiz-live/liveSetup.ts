@@ -1,7 +1,11 @@
 import type {
   LiveAccess,
+  LiveEnd,
+  LiveEndMinutes,
+  LiveEndPoints,
   LiveSeconds,
   LiveSettings,
+  LiveStyle,
 } from "../../interfaces/LiveQuiz";
 import type { QuizSettings } from "../../interfaces/Quiz";
 
@@ -15,6 +19,57 @@ export const DEFAULT_LIVE_SETTINGS: LiveSettings = {
 };
 
 export const LIVE_SECONDS: LiveSeconds[] = [10, 20, 30, 60, 90];
+
+export const LIVE_END_MINUTES: LiveEndMinutes[] = [5, 10, 15, 20];
+export const LIVE_END_POINTS: LiveEndPoints[] = [3000, 5000, 10000];
+const DEFAULT_END_MINUTES: LiveEndMinutes = 10;
+const DEFAULT_END_POINTS: LiveEndPoints = 5000;
+
+/** A game that ends only when its time or point target is reached. */
+export function repeats(s: LiveSettings): boolean {
+  return s.end === "TIME" || s.end === "POINTS";
+}
+
+/** Same rule as the server: only a class game that ends once saves grades. */
+export function savesGrades(s: LiveSettings): boolean {
+  return s.access === "SUBJECT" && !repeats(s);
+}
+
+/** Switch the game style; Play forces the speed bonus, Classic resets the end. */
+export function withStyle(s: LiveSettings, style: LiveStyle): LiveSettings {
+  if (style === "CLASSIC") {
+    return { ...s, style, end: "ONCE", endMinutes: null, endPoints: null };
+  }
+  const end: LiveEnd = s.end ?? "ONCE";
+  return withEnd({ ...s, style, speedBonus: true, end }, end);
+}
+
+/** Choose how a Play game ends; the field of the other ends is cleared. */
+export function withEnd(s: LiveSettings, end: LiveEnd): LiveSettings {
+  if (s.style !== "PLAY") {
+    return { ...s, end: "ONCE", endMinutes: null, endPoints: null };
+  }
+  return {
+    ...s,
+    end,
+    endMinutes:
+      end === "TIME"
+        ? LIVE_END_MINUTES.find((m) => m === s.endMinutes) ??
+          DEFAULT_END_MINUTES
+        : null,
+    endPoints:
+      end === "POINTS"
+        ? LIVE_END_POINTS.find((p) => p === s.endPoints) ?? DEFAULT_END_POINTS
+        : null,
+  };
+}
+
+/** Which note the setup sheet shows under the Play choices, if any. */
+export function setupNote(s: LiveSettings): "play-grades" | "not-saved" | null {
+  if (s.style !== "PLAY") return null;
+  if (repeats(s)) return "not-saved";
+  return s.access === "SUBJECT" ? "play-grades" : null;
+}
 
 export type PlayLiveBlock =
   | "empty"
