@@ -20,6 +20,7 @@ import {
   LIVE_SECONDS,
   playLiveBlock,
   PlayLiveBlock,
+  selfStudyNotePercent,
   setupNote,
   withEnd,
   withStyle,
@@ -163,6 +164,10 @@ export default function LiveSetupSheet({
 
   const play = settings.style === "PLAY";
   const note = setupNote(settings);
+  const selfStudyPercent = selfStudyNotePercent(
+    settings,
+    assignment.quizSettings,
+  );
   const block = playLiveBlock({
     questionCount,
     published: assignment.status === "Published",
@@ -419,12 +424,11 @@ export default function LiveSetupSheet({
             )}
           </div>
 
-          {settings.access === "SUBJECT" &&
-            typeof assignment.quizSettings?.passPercent === "number" && (
-              <p className="mb-2 rounded-xl border border-primary-color/20 bg-primary-color/5 px-3 py-2 text-xs leading-snug text-icon-color">
-                {t.selfStudyNote(lang, assignment.quizSettings.passPercent)}
-              </p>
-            )}
+          {selfStudyPercent !== null && (
+            <p className="mb-2 rounded-xl border border-primary-color/20 bg-primary-color/5 px-3 py-2 text-xs leading-snug text-icon-color">
+              {t.selfStudyNote(lang, selfStudyPercent)}
+            </p>
+          )}
           {hidden && (
             <p className="rounded-xl bg-gray-100 px-3 py-2 text-xs leading-snug text-icon-color/80">
               {t.hiddenByLive(lang)}

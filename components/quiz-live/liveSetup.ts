@@ -64,6 +64,19 @@ export function withEnd(s: LiveSettings, end: LiveEnd): LiveSettings {
   };
 }
 
+/**
+ * The pass percent for the self-study note on the setup sheet, or null when
+ * the note must not show: only a game that saves grades can count a live
+ * score as handed in, and only a quiz with a pass percent has self-study.
+ */
+export function selfStudyNotePercent(
+  s: LiveSettings,
+  quiz: Pick<QuizSettings, "passPercent"> | null | undefined,
+): number | null {
+  const percent = quiz?.passPercent;
+  return savesGrades(s) && typeof percent === "number" ? percent : null;
+}
+
 /** Which note the setup sheet shows under the Play choices, if any. */
 export function setupNote(s: LiveSettings): "play-grades" | "not-saved" | null {
   if (s.style !== "PLAY") return null;

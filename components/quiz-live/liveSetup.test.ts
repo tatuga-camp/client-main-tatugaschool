@@ -8,6 +8,7 @@ import {
   playLiveBlock,
   repeats,
   savesGrades,
+  selfStudyNotePercent,
   setupNote,
   withEnd,
   withStyle,
@@ -102,6 +103,26 @@ test("savesGrades: class game that ends once, in both styles", () => {
   assert.equal(savesGrades({ ...base, style: "PLAY", end: "TIME", endMinutes: 10 }), false);
   assert.equal(savesGrades({ ...base, style: "PLAY", end: "POINTS", endPoints: 5000 }), false);
   assert.equal(savesGrades({ ...base, access: "PUBLIC" }), false);
+});
+
+test("selfStudyNotePercent: only when the game saves grades and the quiz has a pass percent", () => {
+  const pass = quiz({ passPercent: 80 });
+  assert.equal(selfStudyNotePercent(base, pass), 80);
+  assert.equal(
+    selfStudyNotePercent({ ...base, style: "PLAY", end: "ONCE" }, pass),
+    80,
+  );
+  assert.equal(
+    selfStudyNotePercent({ ...base, style: "PLAY", end: "TIME", endMinutes: 10 }, pass),
+    null,
+  );
+  assert.equal(
+    selfStudyNotePercent({ ...base, style: "PLAY", end: "POINTS", endPoints: 5000 }, pass),
+    null,
+  );
+  assert.equal(selfStudyNotePercent({ ...base, access: "PUBLIC" }, pass), null);
+  assert.equal(selfStudyNotePercent(base, quiz({ passPercent: null })), null);
+  assert.equal(selfStudyNotePercent(base, undefined), null);
 });
 
 test("repeats is true for TIME and POINTS only", () => {
